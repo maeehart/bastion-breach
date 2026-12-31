@@ -1,0 +1,7 @@
+build/
+android/local.properties
+android/.gradle/
+android/app/build/
+android/app/.cxx/
+*.o
+*.ppm

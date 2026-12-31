@@ -1,0 +1,8 @@
+{
+  "players": [
+    {"name": "Markus", "initial": "M", "color": [255, 230, 0], "serial": "B2557407C6", "slot": 0},
+    {"name": "Oliver", "initial": "O", "color": [0, 240, 255], "serial": "CCA67200C7", "slot": 1},
+    {"name": "Patrik", "initial": "P", "color": [90, 255, 110], "serial": "CFE57200C7", "slot": 2},
+    {"name": "Laura", "initial": "L", "color": [255, 110, 210], "serial": "9BE57008C6", "slot": 3}
+  ]
+}
