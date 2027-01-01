@@ -2458,6 +2458,11 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
     /* ---- PAUSED ---- */
     if (g->phase == TD_PHASE_PAUSED) {
         int any_u = 0, any_d = 0, any_c = 0, any_ok = 0, any_start = 0;
+#ifdef __ANDROID__
+        const int nitems = 5;
+#else
+        const int nitems = 4;
+#endif
         for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
             if (in[p].up_pressed) any_u = 1;
             if (in[p].down_pressed) any_d = 1;
@@ -2465,14 +2470,22 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
             if (in[p].confirm_pressed || in[p].build_pressed) any_ok = 1;
             if (in[p].start_pressed) any_start = 1;
         }
-        if (any_u) { g->pause_cursor = (g->pause_cursor + 3) % 4; push_sound(g, TD_SND_UI_TICK); }
-        else if (any_d) { g->pause_cursor = (g->pause_cursor + 1) % 4; push_sound(g, TD_SND_UI_TICK); }
+        if (any_u) { g->pause_cursor = (g->pause_cursor + nitems - 1) % nitems; push_sound(g, TD_SND_UI_TICK); }
+        else if (any_d) { g->pause_cursor = (g->pause_cursor + 1) % nitems; push_sound(g, TD_SND_UI_TICK); }
         else if (any_c || any_start) { g->phase = g->prev_phase; push_sound(g, TD_SND_UI_TICK); }
         else if (any_ok) {
+#ifdef __ANDROID__
+            if (g->pause_cursor == 0) g->phase = g->prev_phase;
+            else if (g->pause_cursor == 1) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, g->map_idx, 1); }
+            else if (g->pause_cursor == 2) { td_game_start_campaign(g, 1, 0); }
+            else if (g->pause_cursor == 3) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, (g->map_idx + 1) % (int)TD_MAP_COUNT, 1); }
+            else { g->exit_requested = 1; }
+#else
             if (g->pause_cursor == 0) g->phase = g->prev_phase;
             else if (g->pause_cursor == 1) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, g->map_idx, 1); }
             else if (g->pause_cursor == 2) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, (g->map_idx + 1) % (int)TD_MAP_COUNT, 1); }
             else push_sound(g, TD_SND_ERROR);
+#endif
         }
         return;
     }
@@ -2496,14 +2509,21 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
 
     /* ---- GAME OVER / VICTORY ---- */
     if (g->phase == TD_PHASE_GAME_OVER || g->phase == TD_PHASE_VICTORY) {
-        int any_ud = 0, any_ok = 0;
+        int any_u = 0, any_d = 0, any_ok = 0;
+#ifdef __ANDROID__
+        const int eitems = 3;
+#else
+        const int eitems = 2;
+#endif
         step_fx_beams_popups(g, dt);
         td_game_build_overlays(g);
         for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
-            if (in[p].up_pressed || in[p].down_pressed) any_ud = 1;
+            if (in[p].up_pressed) any_u = 1;
+            if (in[p].down_pressed) any_d = 1;
             if (in[p].confirm_pressed || in[p].start_pressed || in[p].build_pressed) any_ok = 1;
         }
-        if (any_ud) { g->end_cursor = 1 - g->end_cursor; push_sound(g, TD_SND_UI_TICK); }
+        if (any_u) { g->end_cursor = (g->end_cursor + eitems - 1) % eitems; push_sound(g, TD_SND_UI_TICK); }
+        else if (any_d) { g->end_cursor = (g->end_cursor + 1) % eitems; push_sound(g, TD_SND_UI_TICK); }
         else if (any_ok) {
             if (g->end_cursor == 0) {
                 if (g->phase == TD_PHASE_VICTORY) {
@@ -2515,9 +2535,15 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
                     g->phase = TD_PHASE_PLAYING;
                     td_game_load_map(g, g->map_idx, 1);
                 }
-            } else {
+            } else if (g->end_cursor == 1) {
+#ifdef __ANDROID__
+                td_game_start_campaign(g, 1, 0);
+#else
                 g->phase = TD_PHASE_TITLE;
                 td_game_load_map(g, 0, 1);
+#endif
+            } else {
+                g->exit_requested = 1;
             }
             push_sound(g, TD_SND_BUILD);
         }

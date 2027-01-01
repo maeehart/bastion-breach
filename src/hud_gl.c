@@ -343,9 +343,15 @@ int td_hud_hit_test(TdGame *g, int vw, int vh, float sx, float sy, TdPlayerInput
 
     if (g->phase == TD_PHASE_PAUSED) {
         float sc = (float)vh / 540.0f;
-        for (int i = 0; i < 4; ++i) {
-            float bw = 300.0f * sc, bh = 42.0f * sc;
-            TdUiRect r = { ((float)vw - bw) * 0.5f, (float)vh * 0.36f + (float)i * 52.0f * sc, bw, bh };
+#ifdef __ANDROID__
+        const int nitems = 5;
+        float y0 = (float)vh * 0.28f, step = 50.0f * sc, bh = 40.0f * sc, bw = 310.0f * sc;
+#else
+        const int nitems = 4;
+        float y0 = (float)vh * 0.36f, step = 52.0f * sc, bh = 42.0f * sc, bw = 300.0f * sc;
+#endif
+        for (int i = 0; i < nitems; ++i) {
+            TdUiRect r = { ((float)vw - bw) * 0.5f, y0 + (float)i * step, bw, bh };
             if (in_rect(r, sx, sy)) {
                 g->pause_cursor = i;
                 out_in->confirm_pressed = 1;
@@ -356,9 +362,16 @@ int td_hud_hit_test(TdGame *g, int vw, int vh, float sx, float sy, TdPlayerInput
     }
     if (g->phase == TD_PHASE_GAME_OVER || g->phase == TD_PHASE_VICTORY) {
         float sc = (float)vh / 540.0f;
-        for (int i = 0; i < 2; ++i) {
+#ifdef __ANDROID__
+        const int eitems = 3;
+        float y0 = (float)vh * 0.45f, step = 54.0f * sc;
+#else
+        const int eitems = 2;
+        float y0 = (float)vh * 0.48f, step = 58.0f * sc;
+#endif
+        for (int i = 0; i < eitems; ++i) {
             float bw = 310.0f * sc, bh = 44.0f * sc;
-            TdUiRect r = { ((float)vw - bw) * 0.5f, (float)vh * 0.48f + (float)i * 58.0f * sc, bw, bh };
+            TdUiRect r = { ((float)vw - bw) * 0.5f, y0 + (float)i * step, bw, bh };
             if (in_rect(r, sx, sy)) {
                 g->end_cursor = i;
                 out_in->confirm_pressed = 1;
@@ -696,9 +709,9 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
                             g->game_speed > 1.5f ? rgba(255, 232, 95, 255) : rgba(215, 232, 248, 255),
                             g->game_speed > 1.5f ? "2X SPD" : "1X SPD");
 
-                rect_fill(h, b_pause.x, b_pause.y, b_pause.w, b_pause.h, rgba(16, 22, 36, 225));
-                rect_outline(h, b_pause.x, b_pause.y, b_pause.w, b_pause.h, 2.0f, rgba(150, 175, 205, 210));
-                draw_text_c(h, b_pause.x + b_pause.w * 0.5f, b_pause.y + 10.0f * sc, sc * 0.82f, rgba(235, 245, 255, 255), "PAUSE");
+                rect_fill(h, b_pause.x, b_pause.y, b_pause.w, b_pause.h, rgba(28, 34, 52, 235));
+                rect_outline(h, b_pause.x, b_pause.y, b_pause.w, b_pause.h, 2.0f, rgba(255, 215, 110, 235));
+                draw_text_c(h, b_pause.x + b_pause.w * 0.5f, b_pause.y + 10.0f * sc, sc * 0.90f, rgba(255, 238, 175, 255), "MENU");
             }
 #endif
             /* Contextual Upgrade / Sell action buttons when a tower is selected by touch/mouse */
@@ -729,39 +742,81 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
             snprintf(buf, sizeof(buf), "ADVANCING TO MAP %d/6: %s...", g->map_idx + 2, td_map_info(g->map_idx + 1)->name);
             draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.49f, sc * 0.96f, rgba(255, 230, 110, 255), buf);
         } else if (g->phase == TD_PHASE_PAUSED) {
+#ifdef __ANDROID__
+            static const char *PITEMS[5] = { "RESUME", "RESTART MAP", "RESTART GAME", "NEXT MAP", "QUIT GAME" };
+            const int nitems = 5;
+            float y0 = (float)vh * 0.28f, step = 50.0f * sc, bh = 40.0f * sc, bw = 310.0f * sc;
+            rect_fill(h, 0.0f, 0.0f, (float)vw, (float)vh, rgba(0, 0, 0, 170));
+            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.14f, sc * 2.4f, rgba(255, 230, 110, 255), "PAUSED");
+#else
             static const char *PITEMS[4] = { "RESUME", "RESTART MAP", "NEXT MAP", "HOLD GUIDE 2S TO EXIT" };
+            const int nitems = 4;
+            float y0 = (float)vh * 0.36f, step = 52.0f * sc, bh = 42.0f * sc, bw = 300.0f * sc;
             rect_fill(h, 0.0f, 0.0f, (float)vw, (float)vh, rgba(0, 0, 0, 155));
             draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.22f, sc * 2.4f, rgba(255, 230, 110, 255), "PAUSED");
-            for (int i = 0; i < 4; ++i) {
-                float bw = 300.0f * sc, bh = 42.0f * sc;
-                float bx = ((float)vw - bw) * 0.5f, by = (float)vh * 0.36f + (float)i * 52.0f * sc;
+#endif
+            for (int i = 0; i < nitems; ++i) {
+                float bx = ((float)vw - bw) * 0.5f, by = y0 + (float)i * step;
                 int sel = (g->pause_cursor == i);
-                rect_fill(h, bx, by, bw, bh, sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225));
-                rect_outline(h, bx, by, bw, bh, sel ? 2.5f : 1.5f, sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180));
-                draw_text_c(h, (float)vw * 0.5f, by + 12.0f * sc, sc * 1.15f, rgba(255, 255, 255, 255), PITEMS[i]);
+#ifdef __ANDROID__
+                int is_quit = (i == nitems - 1);
+                uint32_t bg = is_quit ? (sel ? rgba(150, 38, 46, 245) : rgba(92, 24, 30, 235))
+                                      : (sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225));
+                uint32_t bd = is_quit ? rgba(255, 110, 115, 255)
+                                      : (sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180));
+#else
+                uint32_t bg = sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225);
+                uint32_t bd = sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180);
+#endif
+                rect_fill(h, bx, by, bw, bh, bg);
+                rect_outline(h, bx, by, bw, bh, sel ? 2.5f : 1.5f, bd);
+                draw_text_c(h, (float)vw * 0.5f, by + 11.0f * sc, sc * 1.15f, rgba(255, 255, 255, 255), PITEMS[i]);
             }
+#ifdef __ANDROID__
+            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.84f, sc * 0.90f, rgba(205, 225, 245, 235),
+                        "TAP AN OPTION  *  OR PRESS BACK TO RESUME");
+#else
             if (g->exit_hold_progress > 0.0f) {
-                float bw = 420.0f * sc, bh = 16.0f * sc;
-                float bx = ((float)vw - bw) * 0.5f, by = (float)vh * 0.82f;
-                rect_fill(h, bx, by, bw, bh, rgba(35, 45, 65, 255));
-                rect_fill(h, bx, by, bw * g->exit_hold_progress, bh, rgba(255, 225, 40, 255));
+                float hbw = 420.0f * sc, hbh = 16.0f * sc;
+                float hbx = ((float)vw - hbw) * 0.5f, hby = (float)vh * 0.82f;
+                rect_fill(h, hbx, hby, hbw, hbh, rgba(35, 45, 65, 255));
+                rect_fill(h, hbx, hby, hbw * g->exit_hold_progress, hbh, rgba(255, 225, 40, 255));
             }
+#endif
         } else if (g->phase == TD_PHASE_GAME_OVER || g->phase == TD_PHASE_VICTORY) {
             int vic = (g->phase == TD_PHASE_VICTORY);
+#ifdef __ANDROID__
+            const int eitems = 3;
+            float y0 = (float)vh * 0.45f, step = 54.0f * sc;
+#else
+            const int eitems = 2;
+            float y0 = (float)vh * 0.48f, step = 58.0f * sc;
+#endif
             rect_fill(h, 0.0f, 0.0f, (float)vw, (float)vh, rgba(6, 8, 16, 178));
             draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.20f, sc * 2.8f,
                         vic ? rgba(105, 255, 165, 255) : rgba(255, 80, 80, 255),
                         vic ? "BASTION VICTORIOUS!" : "CORE BREACHED");
             snprintf(buf, sizeof(buf), "TOTAL HOSTILES ELIMINATED: %d   *   WAVE %d/%d",
                      g->total_kills, g->wave + 1, g->wave_count);
-            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.36f, sc * 1.05f, rgba(255, 230, 118, 255), buf);
-            for (int i = 0; i < 2; ++i) {
+            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.35f, sc * 1.05f, rgba(255, 230, 118, 255), buf);
+            for (int i = 0; i < eitems; ++i) {
+#ifdef __ANDROID__
+                const char *lbl = (i == 0) ? (vic ? "CONTINUE ENDLESS" : "RETRY MAP")
+                                : (i == 1) ? "RESTART GAME" : "QUIT GAME";
+                int is_quit = (i == 2);
+#else
                 const char *lbl = (i == 0) ? (vic ? "CONTINUE ENDLESS" : "RETRY MAP") : "TITLE / NEW RUN";
+                int is_quit = 0;
+#endif
                 float bw = 310.0f * sc, bh = 44.0f * sc;
-                float bx = ((float)vw - bw) * 0.5f, by = (float)vh * 0.48f + (float)i * 58.0f * sc;
+                float bx = ((float)vw - bw) * 0.5f, by = y0 + (float)i * step;
                 int sel = (g->end_cursor == i);
-                rect_fill(h, bx, by, bw, bh, sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225));
-                rect_outline(h, bx, by, bw, bh, sel ? 2.5f : 1.5f, sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180));
+                uint32_t bg = is_quit ? (sel ? rgba(150, 38, 46, 245) : rgba(92, 24, 30, 235))
+                                      : (sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225));
+                uint32_t bd = is_quit ? rgba(255, 110, 115, 255)
+                                      : (sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180));
+                rect_fill(h, bx, by, bw, bh, bg);
+                rect_outline(h, bx, by, bw, bh, sel ? 2.5f : 1.5f, bd);
                 draw_text_c(h, (float)vw * 0.5f, by + 13.0f * sc, sc * 1.20f, rgba(255, 255, 255, 255), lbl);
             }
         }

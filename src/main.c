@@ -533,6 +533,9 @@ int main(int argc, char **argv) {
     for (int s = 0; s < (int)TD_MAX_PLAYERS; ++s) g_pads[s].jid = -1;
     SDL_SetHint(SDL_HINT_VIDEO_X11_FORCE_EGL, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_TIMER) != 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;
@@ -597,6 +600,10 @@ int main(int argc, char **argv) {
 
         while (SDL_PollEvent(&ev)) {
             if (ev.type == SDL_QUIT) running = 0;
+            else if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_AC_BACK) {
+                if (g.phase == TD_PHASE_GAME_OVER || g.phase == TD_PHASE_VICTORY) g.exit_requested = 1;
+                else queued_ptr.start_pressed = 1;
+            }
             else if (ev.type == SDL_CONTROLLERDEVICEADDED) open_pad_index(ev.cdevice.which);
             else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) remove_pad_jid(ev.cdevice.which);
             else if (ev.type == SDL_CONTROLLERBUTTONDOWN) latch_controller_button(pad_slot_for_jid(ev.cbutton.which), ev.cbutton.button);
