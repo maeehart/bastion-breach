@@ -21,27 +21,42 @@ Built to play **casually on an everyday Android phone** (tap-to-build right on 3
 ### Active-Hero Co-Op Tower Defense
 You don't just watch towers shoot from the sidelines — every player controls an animated **3D Combat Engineer** right on the battlefield:
 
-- **Auto-Firing Pulse Carbine:** Your engineer automatically engages nearby hostiles while you run between turret pads.
-- **Overclock Aura (`+31%` Fire Rate):** Stand near any friendly tower to supercharge its fire rate — coordinating who boosts the killbox makes a huge difference on tough waves!
-- **Tactical EMP Shockwave:** Unleash an area-of-effect stun & shockwave pulse on cooldown to halt armored rushes right inside your artillery zone.
-- **Simultaneous 1–4P Co-Op:** All players build, upgrade, sell, and trigger EMPs at the same time with shared reactor core health, shared wave bounties, last-hit gold bonuses, and drop-in co-op at any moment.
-- **Direct-Start Android Phone Play:** Launches directly into the action — tap any glowing turret pad to build, tap a built tower to upgrade or sell, tap anywhere on the ground to send your engineer there, or connect any Bluetooth/USB gamepad.
+- **Auto-Firing Pulse Carbine:** Your engineer fires tactical physical rounds to pop Energy Shields and pick off stragglers while you run between turret pads.
+- **Overclock & Anti-Jam Aura (`+31%` Fire Rate):** Stand beside any friendly tower to boost its fire rate, **shield it from Disruptor jammer waves**, and instantly reboot jammed towers!
+- **Stealth Scanner & Tactical EMP:** Heroes automatically reveal Cloaked Infiltrators within `5.5` tiles; trigger EMP (`Y` / `EMP`) to stun rushes, reveal cloaked units, and reboot all jammed towers nearby.
+- **Truly Independent 1–4P Co-Op Build Selection:** Every player cycles their own tower blueprint independently — color-coded initial badges (`[M]`, `[O]`, `[P]`, `[L]`) track each builder on the bottom tower dock, corner cards show `< [TOWER $COST] >`, and floating world tooltips (`M:GAT $70` / `O:UPG $120`) show personal affordability right over your hovered pad!
+- **Tight Economy & Resource Management:** Co-op splits the starting budget and kill bounties cleanly without gold inflation, Core HP is a tight `15`, selling refunds `65%`, **Next-Wave Intel** previews incoming counters during prep, calling waves early pays a risk-scaled gold bonus, and **saving gold earns `+5%` interest** (up to `$25`/wave) on every wave clear!
+- **Direct-Start Android Phone Play:** Launches straight into the action — tap any glowing turret pad to build, tap a built tower to upgrade or sell, tap ground to move, or use the gold-bordered `MENU` button (or Android Back) to restart or quit cleanly.
 
 ### 6 Towers × 3 Upgrade Tiers (`MK1 → MK3`)
-Every tower scales in range, damage, and fire rate across three visual tiers (and refunds 75% of invested gold if sold):
+Every tower scales in range, damage, and fire rate across three tiers (with `MK3` towers gaining built-in **stealth detection**; selling refunds `65%` of invested gold):
 
 | Tower | Cost | Role | Best Used For |
 |---|---|---|---|
-| **Gatling Turret** (`GAT`) | `$60` | Rapid kinetic DPS | Cheap early defense & finishing fast runners |
-| **Cryo Emitter** (`CRY`) | `$80` | Area frost slow | Grouping packs inside Cannon & Flamer killzones |
-| **Plasma Flamer** (`FLM`) | `$90` | Burn DoT + napalm ground pools | Melting tightly packed swarms on tight corners |
-| **Mortar Cannon** (`CAN`) | `$95` | Heavy explosive AoE splash | Clearing clustered waves & armored formations |
-| **Tesla Coil** (`TES`) | `$115` | Armor-piercing chain lightning | Jumping across 3–5 targets & cracking armored troops |
-| **Rail Sniper** (`SNP`) | `$125` | Long-range high-impact railgun | Picking off Healers, Brutes & Hive Matriarch bosses |
+| **Gatling Turret** (`GAT`) | `$70` | Rapid physical DPS | Stripping Energy Shields (`130%` dmg) & catching fast leaks |
+| **Cryo Emitter** (`CRY`) | `$90` | Area frost slow + scan | Locking **Phase Blinkers**, revealing **Cloaked**, shrinking **Splitters** (`3 → 2`) |
+| **Plasma Flamer** (`FLM`) | `$100` | Burn DoT + `+25%` armor melt | Igniting **Splitters**, revealing **Cloaked**, melting Brutes & Bosses |
+| **Mortar Cannon** (`CAN`) | `$105` | Heavy physical AoE splash | Breaking clustered **Shielders** & **Splitter** swarms |
+| **Tesla Coil** (`TES`) | `$130` | Armor-piercing chain lightning | Jumping 3–5 targets & shredding **Armored** columns (weak vs shields) |
+| **Rail Sniper** (`SNP`) | `$145` | Long-range priority railgun | Auto-prioritizing **Bosses**, **Disruptors**, and **Bio-Healers** |
+
+### 12 Enemy Archetypes & Tactical Counters
+Battle through **48 campaign waves** (**8 waves per map**) plus aggressive **Endless Mode** (`1.28×` HP/wave) against **12 distinct alien archetypes**:
+
+| Enemy | Tactical Threat | Counterplay |
+|---|---|---|
+| **Swarmer / Runner / Stalker** | Fast early swarms & ranged flankers | Gatling, Flamer, Cannon splash |
+| **Armored Trooper** | Heavy plating (`55%` physical resist) | Tesla, Flamer burn (`+25%` dmg taken), Sniper |
+| **Energy Shielder** | Regenerating cyan shield (`55%` energy resist!) | Physical fire (`130%` shield dmg): Gatling, Cannon, Hero carbine |
+| **Phase Blinker** | Teleports `3` tiles forward when damaged | **Cryo slow** or **EMP stun** locks out blinking |
+| **Splitter Brood** | Bursts into `3` Swarmers on death | Kill while **Cryo-chilled** (`2` Swarmers) + Flamer/Cannon AoE |
+| **Cloaked Infiltrator** | Invisible to `MK1`/`MK2` towers | Hero scanner aura (`5.5` tiles), **Cryo**, **Flamer**, **EMP**, or **`MK3`** towers |
+| **Disruptor Sapper** | Pulses `4`-tile jammer disabling towers for `2.6s` | Snipe early, stand beside tower (**Overclock anti-jam**), or **EMP** to reboot |
+| **Bio-Healer** | Pulses `+16%` HP heal to nearby creeps | Rail Sniper priority targeting + Burst DPS |
+| **Siege Brute** | Massive HP, `50%` slow resist, `4` Core dmg | Flamer armor-melt + MK3 Rail Snipers & Teslas |
+| **Hive Matriarch Boss** | 2-phase Shielded Boss (`66%` Splitters + frenzy, `33%` Tower-Jamming Roar + Shield refresh, `8` Core dmg) | Coordinated Physical + Energy + Hero anti-jam & EMP |
 
 ### 6 Hand-Crafted Arenas + Endless Mode
-Battle through **36 campaign waves** (6 waves per map) and keep pushing into **Endless Mode** against **7 alien archetypes** — Swarmers, Runners, Spitters, Healers, Armored Troopers, Heavy Brutes, and giant Hive Matriarch Bosses:
-
 | # | Arena | Theme & Layout |
 |---|---|---|
 | 1 | **Outpost Alpha** | Starport hangar & coolant channels — classic S-curve killbox |
@@ -59,14 +74,14 @@ Battle through **36 campaign waves** (6 waves per map) and keep pushing into **E
 |---|---|---|---|
 | **Move Engineer / Select Pad** | Left Stick / D-Pad | `WASD` / Arrows | Tap ground to move |
 | **Build / Upgrade Tower** | `A` | `Enter` / `Space` | Tap empty pad or built tower |
-| **Cycle Tower Blueprint** | `LB` / `RB` or `X` | `Q` / `E` or `1`–`6` | Tap bottom tower cards |
-| **Sell Tower (75% refund)** | `B` | `X` / `Backspace` | Tap tower → `SELL` |
-| **Tactical EMP Pulse** | `Y` | `Space` | Tap `EMP` button |
-| **Toggle `1×` / `2×` Speed** | `LT` / `RT` | `F` | Tap speed button |
-| **Pause / Drop-In Join** | `Start` / `Back` | `Esc` | Tap pause icon |
-| **Exit to Launcher** | `Back + Start` or `Guide` | `F10` | Android Back |
+| **Cycle Own Tower Blueprint** | `LB` / `RB` or `X` | `Q` / `E` or `1`–`6` | Tap bottom tower cards |
+| **Sell Tower (`65%` refund)** | `B` | `X` / `Backspace` | Tap tower → `SELL` |
+| **EMP / Call Wave Early** | `Y` | `Space` | Tap `EMP` / `WAVE +$X` pill |
+| **Toggle `1×` / `2×` Speed** | `LT` / `RT` | `F` | Tap `1X/2X SPD` pill |
+| **Pause / Menu / Drop-In** | `Start` / `Back` | `Esc` | Tap `MENU` or Android Back |
+| **Exit Game** | Hold `Guide` 2s / `Back+Start` | `F10` | `MENU` → `QUIT GAME` |
 
-*Title screen roster: **A** toggles IN/OUT, **Left/Right** picks name, **Up/Down** picks color, **Start** launches. Profiles save to `~/.config/gamebox-controllers.json`.*
+*Title screen roster: **A** toggles IN/OUT, **Left/Right** picks name, **Up/Down** picks color, **LB/RB** picks map, **Start** launches. Profiles save to `~/.config/gamebox-controllers.json`.*
 
 ---
 
@@ -112,8 +127,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 - **Great ways to jump in:**
   - New maps & multi-lane layouts in [`src/game.c`](src/game.c) (e.g., spiral fortresses, teleporter lanes, destructible bridges)
   - New towers (laser beam, drone hive, buff beacon, orbital strike!) or branching `MK3` specializations
-  - New enemy abilities (shielded carriers, splitting swarmers, tower-disruptors) or boss mechanics
-  - Tower target-priority selector (`First` / `Strongest` / `Closest`), call-next-wave-early bonuses, or wave preview banners
+  - Per-tower target-priority selectors (`First` / `Strongest` / `Closest` / `Shielded`) or difficulty presets (Casual / Hardcore)
   - New procedural sound effects in [`src/audio.c`](src/audio.c) or ports to cheap handhelds/Raspberry Pi
 - **Before opening a PR:**
   1. Run `make -B all test` — keep strict C99 (`-std=c99 -Wall -Wextra -Werror -Wpedantic`) warning-free and all tests passing.

@@ -422,28 +422,31 @@ static void draw_player_card(TdHudGL *h, const TdGame *g, int pidx, float x, flo
     snprintf(buf, sizeof(buf), "K:%d", p->kills);
     draw_text(h, x + w - 8.0f * sc - text_width(buf, sc * 1.0f), y + 6.0f * sc, sc * 1.0f, rgba(220, 236, 250, 255), buf);
 
-    snprintf(buf, sizeof(buf), "[%s $%d] %s", td->short_name, td->cost, td->role_tag);
-    draw_text(h, x + 10.0f * sc, y + 20.0f * sc, sc * 1.0f,
+    snprintf(buf, sizeof(buf), "< [%s $%d] > %s", td->short_name, td->cost, td->role_tag);
+    draw_text(h, x + 10.0f * sc, y + 20.0f * sc, sc * 0.94f,
               p->gold >= td->cost ? td->accent_abgr : rgba(245, 115, 115, 255), buf);
 
     if (p->hover_tower_idx >= 0 && g->towers[p->hover_tower_idx].active) {
         const TdTower *tw = &g->towers[p->hover_tower_idx];
+        uint32_t row_col = rgba(255, 230, 110, 255);
         if (tw->level < 3u) {
-            snprintf(buf, sizeof(buf), "A:UPG $%d  B:+$%d",
-                     td_tower_upgrade_cost(tw), td_tower_sell_value(tw));
+            int uc = td_tower_upgrade_cost(tw);
+            snprintf(buf, sizeof(buf), "A:UPG $%d  B:+$%d", uc, td_tower_sell_value(tw));
+            row_col = (p->gold >= uc) ? rgba(130, 255, 165, 255) : rgba(245, 150, 115, 255);
         } else {
             snprintf(buf, sizeof(buf), "MAX MK3  B:+$%d", td_tower_sell_value(tw));
         }
-        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 1.0f, rgba(255, 230, 110, 255), buf);
+        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 0.94f, row_col, buf);
     } else if (p->overclock_tower >= 0) {
-        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 1.0f, rgba(115, 248, 255, 255), "BOOST +30% ROF!");
+        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 0.94f, rgba(115, 248, 255, 255), "ANTI-JAM +31%!");
+    } else if (!g->wave_active) {
+        snprintf(buf, sizeof(buf), "Y: WAVE +$%d", td_early_wave_bonus(g));
+        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 0.94f, rgba(115, 255, 155, 255), buf);
     } else if (p->emp_cd <= 0.0f) {
-        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 1.0f,
-                  g->wave_active ? rgba(115, 238, 255, 255) : rgba(115, 255, 155, 255),
-                  g->wave_active ? "Y: EMP READY" : "Y: WAVE +$25");
+        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 0.94f, rgba(115, 238, 255, 255), "Y: EMP READY");
     } else {
         snprintf(buf, sizeof(buf), "EMP CD: %.0fS", ceilf(p->emp_cd));
-        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 1.0f, rgba(155, 175, 200, 230), buf);
+        draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 0.94f, rgba(155, 175, 200, 230), buf);
     }
 }
 
@@ -587,45 +590,113 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
                         g->wave_active ? rgba(255, 138, 138, 255) : rgba(125, 255, 168, 255), buf);
         }
 
-        /* World-projected Hero badges */
+        /* World-projected Hero badges (pass 1) */
         for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
             const TdPlayer *pl = &g->players[p];
             float sx, sy;
             float badge = 18.0f * sc;
             if (!pl->joined || !pl->initial[0]) continue;
-            if (!project_world(&g->world.cam, vw, vh, g->world.px[p], g->world.py[p], g->world.pz[p] + 1.85f, &sx, &sy)) continue;
-            rect_fill(h, sx - badge * 0.5f, sy - badge * 0.5f, badge, badge, rgba(pl->color_r, pl->color_g, pl->color_b, 235));
-            rect_outline(h, sx - badge * 0.5f, sy - badge * 0.5f, badge, badge, 1.5f, rgba(10, 14, 22, 245));
-            draw_text_c(h, sx, sy - 6.0f * sc, sc * 1.0f, rgba(12, 14, 22, 255), pl->initial);
+            if (project_world(&g->world.cam, vw, vh, g->world.px[p], g->world.py[p], g->world.pz[p] + 1.85f, &sx, &sy)) {
+                rect_fill(h, sx - badge * 0.5f, sy - badge * 0.5f, badge, badge, rgba(pl->color_r, pl->color_g, pl->color_b, 235));
+                rect_outline(h, sx - badge * 0.5f, sy - badge * 0.5f, badge, badge, 1.5f, rgba(10, 14, 22, 245));
+                draw_text_c(h, sx, sy - 6.0f * sc, sc * 1.0f, rgba(12, 14, 22, 255), pl->initial);
+            }
+        }
+        /* Independent hovered pad build/upgrade pills (pass 2 — never occluded by teammate badges) */
+        for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
+            const TdPlayer *pl = &g->players[p];
+            float sx, sy;
+            uint32_t pcol = rgba(pl->color_r, pl->color_g, pl->color_b, 255);
+            if (!pl->joined || !pl->initial[0]) continue;
+            if (g->phase == TD_PHASE_PLAYING && pl->hover_valid) {
+                float px = (float)pl->hover_tx + 0.5f;
+                float py = (float)pl->hover_ty + 0.5f;
+                float pz = g->world.tile_height[(uint32_t)pl->hover_ty * TD_MAP_W + (uint32_t)pl->hover_tx];
+                if (project_world(&g->world.cam, vw, vh, px, py, pz + 0.06f, &sx, &sy)) {
+                    int stack = 0;
+                    int can_pay = 1;
+                    float tscale = sc * 0.72f;
+                    float tw_px, pill_w, pill_h, py_pos;
+                    for (int op = 0; op < p; ++op) {
+                        if (g->players[op].joined && g->players[op].hover_valid &&
+                            g->players[op].hover_tx == pl->hover_tx && g->players[op].hover_ty == pl->hover_ty) {
+                            stack++;
+                        }
+                    }
+                    if (pl->hover_tower_idx >= 0 && g->towers[pl->hover_tower_idx].active) {
+                        const TdTower *tw = &g->towers[pl->hover_tower_idx];
+                        if (tw->level < 3u) {
+                            int uc = td_tower_upgrade_cost(tw);
+                            can_pay = (pl->gold >= uc);
+                            snprintf(buf, sizeof(buf), "%s:UPG $%d", pl->initial, uc);
+                        } else {
+                            snprintf(buf, sizeof(buf), "%s:MAX MK3", pl->initial);
+                        }
+                    } else {
+                        const TdTowerDef *td = td_tower_def(pl->selected_tower);
+                        can_pay = (pl->gold >= td->cost);
+                        snprintf(buf, sizeof(buf), "%s:%s $%d", pl->initial, td->short_name, td->cost);
+                    }
+                    tw_px = text_width(buf, tscale);
+                    pill_w = tw_px + 10.0f * sc;
+                    pill_h = 13.0f * sc;
+                    py_pos = sy + 9.0f * sc + (float)stack * (pill_h + 2.0f * sc);
+                    rect_fill(h, sx - pill_w * 0.5f, py_pos, pill_w, pill_h, rgba(8, 12, 22, 225));
+                    rect_outline(h, sx - pill_w * 0.5f, py_pos, pill_w, pill_h, 1.5f, pcol);
+                    draw_text_c(h, sx, py_pos + 3.0f * sc, tscale,
+                                can_pay ? rgba(255, 244, 155, 255) : rgba(255, 115, 115, 255), buf);
+                }
+            }
         }
 
-        /* World-projected Tower level tags (MK2/MK3) */
+        /* World-projected Tower level tags (MK2/MK3) & JAMMED! warnings */
         for (int t = 0; t < (int)TD_MAX_TOWERS; ++t) {
             const TdTower *tw = &g->towers[t];
             float sx, sy;
-            if (!tw->active || tw->level <= 1u) continue;
-            if (!project_world(&g->world.cam, vw, vh, tw->wx, tw->wy, tw->wz + 1.75f, &sx, &sy)) continue;
-            snprintf(buf, sizeof(buf), "MK%u", (unsigned)tw->level);
-            draw_text_c(h, sx, sy, sc * 0.70f, tw->level >= 3u ? rgba(255, 228, 78, 255) : rgba(128, 240, 255, 255), buf);
+            if (!tw->active) continue;
+            if (tw->jammed_timer > 0.0f) {
+                if (project_world(&g->world.cam, vw, vh, tw->wx, tw->wy, tw->wz + 2.05f, &sx, &sy)) {
+                    draw_text_c(h, sx, sy, sc * 0.74f, rgba(255, 138, 42, 255), "JAMMED!");
+                }
+            }
+            if (tw->level > 1u &&
+                project_world(&g->world.cam, vw, vh, tw->wx, tw->wy, tw->wz + 1.75f, &sx, &sy)) {
+                snprintf(buf, sizeof(buf), "MK%u", (unsigned)tw->level);
+                draw_text_c(h, sx, sy, sc * 0.70f, tw->level >= 3u ? rgba(255, 228, 78, 255) : rgba(128, 240, 255, 255), buf);
+            }
         }
 
-        /* Boss Health Bar */
+        /* Boss Health & Energy Shield Bar */
         if (g->boss_creep_idx >= 0 && g->creeps[g->boss_creep_idx].active) {
             const TdCreep *bs = &g->creeps[g->boss_creep_idx];
             float bw = 400.0f * sc, bx = ((float)vw - bw) * 0.5f, by = 78.0f * sc;
-            draw_text_c(h, (float)vw * 0.5f, by - 12.0f * sc, sc * 0.90f, rgba(245, 92, 255, 255), "HIVE MATRIARCH BOSS");
-            draw_bar(h, bx, by, bw, 12.0f * sc, bs->hp / bs->max_hp, rgba(240, 75, 248, 255), rgba(32, 12, 36, 235));
+            draw_text_c(h, (float)vw * 0.5f, by - 12.0f * sc, sc * 0.90f, rgba(245, 92, 255, 255),
+                        bs->shield > 0.0f ? "HIVE MATRIARCH BOSS  [SHIELDED]" : "HIVE MATRIARCH BOSS");
+            draw_bar(h, bx, by, bw, 11.0f * sc, bs->hp / bs->max_hp, rgba(240, 75, 248, 255), rgba(32, 12, 36, 235));
+            if (bs->max_shield > 0.0f && bs->shield > 0.0f) {
+                draw_bar(h, bx, by + 12.5f * sc, bw, 5.5f * sc, bs->shield / bs->max_shield,
+                         rgba(72, 238, 255, 255), rgba(14, 30, 44, 230));
+            }
         }
 
-        /* Compact HP bars above damaged creeps */
+        /* Compact HP & Cyan Energy Shield bars above visible creeps */
         for (int i = 0; i < (int)TD_MAX_CREEPS; ++i) {
             const TdCreep *cr = &g->creeps[i];
             float sx, sy;
-            if (!cr->active || cr->kind == TD_CREEP_BOSS || cr->hp >= cr->max_hp * 0.995f) continue;
+            int has_shield;
+            if (!cr->active || cr->kind == TD_CREEP_BOSS) continue;
+            if (cr->kind == TD_CREEP_CLOAKED && cr->revealed_timer <= 0.0f) continue;
+            has_shield = (cr->max_shield > 0.0f && cr->shield > 0.0f);
+            if (!has_shield && cr->hp >= cr->max_hp * 0.995f) continue;
             if (project_world(&g->world.cam, vw, vh, g->world.px[cr->ent_id], g->world.py[cr->ent_id],
                               cr->kind == TD_CREEP_BRUTE ? 2.1f : 1.25f, &sx, &sy)) {
-                float bw = (cr->kind == TD_CREEP_BRUTE ? 42.0f : 26.0f) * sc;
-                uint32_t fg = (cr->slow_timer > 0.0f) ? rgba(110, 232, 255, 245) : rgba(255, 82, 82, 240);
+                float bw = (cr->kind == TD_CREEP_BRUTE ? 42.0f : 28.0f) * sc;
+                uint32_t fg = (cr->burn_timer > 0.0f) ? rgba(255, 142, 48, 245)
+                            : ((cr->slow_timer > 0.0f) ? rgba(110, 232, 255, 245) : rgba(255, 82, 82, 240));
+                if (has_shield) {
+                    draw_bar(h, sx - bw * 0.5f, sy - 4.5f * sc, bw, 3.5f * sc,
+                             cr->shield / cr->max_shield, rgba(72, 242, 255, 250), rgba(12, 28, 42, 215));
+                }
                 draw_bar(h, sx - bw * 0.5f, sy, bw, 4.0f * sc, cr->hp / cr->max_hp, fg, rgba(18, 12, 20, 210));
             }
         }
@@ -642,7 +713,7 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
             }
         }
 
-        /* Map intro banner */
+        /* Map intro banner, Event banner, or Prep-phase Next-Wave Intel strip */
         if (g->map_banner_timer > 0.0f && g->phase == TD_PHASE_PLAYING) {
             float alpha = g->map_banner_timer < 0.8f ? (g->map_banner_timer / 0.8f) : 1.0f;
             uint32_t ua = (uint32_t)(alpha * 255.0f);
@@ -655,46 +726,99 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
             draw_text_c(h, (float)vw * 0.5f, by + 31.0f * sc, sc * 0.86f, (rgba(225, 238, 248, 0u) | (ua << 24)), mi->subtitle);
             draw_text_c(h, (float)vw * 0.5f, by + 48.0f * sc, sc * 0.84f, (rgba(255, 224, 102, 0u) | (ua << 24)), mi->tactic_tag);
         } else if (g->event_banner_timer > 0.0f && g->event_banner[0] && g->phase == TD_PHASE_PLAYING) {
+            int boss_up = (g->boss_creep_idx >= 0 && g->creeps[g->boss_creep_idx].active);
             float alpha = g->event_banner_timer < 0.5f ? (g->event_banner_timer / 0.5f) : 1.0f;
             uint32_t ua = (uint32_t)(alpha * 255.0f);
-            float bw = 460.0f * sc, bh = 28.0f * sc;
-            float bx = ((float)vw - bw) * 0.5f, by = 68.0f * sc;
+            float bw = 490.0f * sc, bh = 26.0f * sc;
+            float bx = ((float)vw - bw) * 0.5f;
+            float by = boss_up ? (102.0f * sc) : (64.0f * sc);
             uint32_t col = (g->event_banner_col & 0x00FFFFFFu) | (ua << 24);
             rect_fill(h, bx, by, bw, bh, rgba(10, 12, 22, (uint32_t)(alpha * 215.0f)));
             rect_outline(h, bx, by, bw, bh, 2.0f, col);
-            draw_text_c(h, (float)vw * 0.5f, by + 8.0f * sc, sc * 0.88f, col, g->event_banner);
+            draw_text_c(h, (float)vw * 0.5f, by + 8.0f * sc, sc * 0.82f, col, g->event_banner);
+        } else if (!g->wave_active && g->phase == TD_PHASE_PLAYING) {
+            float bw = 460.0f * sc, bh = 24.0f * sc;
+            float bx = ((float)vw - bw) * 0.5f, by = 64.0f * sc;
+            snprintf(buf, sizeof(buf), "INTEL * %s", td_wave_preview_text(g, g->wave));
+            rect_fill(h, bx, by, bw, bh, rgba(10, 18, 30, 215));
+            rect_outline(h, bx, by, bw, bh, 1.5f, rgba(95, 220, 255, 200));
+            draw_text_c(h, (float)vw * 0.5f, by + 7.5f * sc, sc * 0.82f, rgba(145, 240, 255, 255), buf);
         }
 
-        /* Interactive Tower Dock (Touch on Android + Clickable/Reference Bar on Desktop/TV!) */
+        /* Interactive Tower Dock (Multi-player independent badges in Co-op; Touch bar on Phone!) */
         {
             TdUiRect tbtns[TD_TOWER_COUNT], b_wave, b_spd, b_emp, b_pause, b_upg, b_sell;
             const TdPlayer *p0 = &g->players[0];
+            int joined_cnt = td_joined_count(g);
             compute_dock_layout(vw, vh, tbtns, &b_wave, &b_spd, &b_emp, &b_pause, &b_upg, &b_sell);
 
             for (int i = 0; i < TD_TOWER_COUNT; ++i) {
                 const TdTowerDef *d = td_tower_def(i);
-                int sel = (p0->selected_tower == i);
-                int afford = (p0->gold >= d->cost);
+                int sel_players[TD_MAX_PLAYERS];
+                int sel_cnt = 0;
                 TdUiRect r = tbtns[i];
-                rect_fill(h, r.x, r.y, r.w, r.h, sel ? rgba(28, 52, 74, 240) : rgba(10, 15, 26, 220));
-                rect_outline(h, r.x, r.y, r.w, r.h, sel ? 2.5f : 1.5f, sel ? d->accent_abgr : rgba(82, 102, 128, 185));
+                uint32_t bg, bd, cost_col;
+
+                for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
+                    if (g->players[p].joined && g->players[p].selected_tower == i) {
+                        sel_players[sel_cnt++] = p;
+                    }
+                }
+
+                if (joined_cnt <= 1) {
+                    int sel = (p0->selected_tower == i);
+                    int afford = (p0->gold >= d->cost);
+                    bg = sel ? rgba(28, 52, 74, 240) : rgba(10, 15, 26, 220);
+                    bd = sel ? d->accent_abgr : rgba(82, 102, 128, 185);
+                    cost_col = afford ? rgba(255, 232, 95, 255) : rgba(235, 95, 95, 240);
+                } else {
+                    bg = (sel_cnt > 0) ? rgba(22, 38, 58, 238) : rgba(10, 15, 26, 220);
+                    if (sel_cnt == 1) {
+                        const TdPlayer *sp = &g->players[sel_players[0]];
+                        bd = rgba(sp->color_r, sp->color_g, sp->color_b, 255);
+                    } else if (sel_cnt > 1) {
+                        bd = rgba(245, 250, 255, 245);
+                    } else {
+                        bd = rgba(82, 102, 128, 185);
+                    }
+                    /* Neutral gold price in co-op; each player sees personal affordability on their card & pad tooltip */
+                    cost_col = rgba(255, 232, 110, 255);
+                }
+
+                rect_fill(h, r.x, r.y, r.w, r.h, bg);
+                rect_outline(h, r.x, r.y, r.w, r.h, sel_cnt > 0 ? 2.5f : 1.5f, bd);
                 rect_fill(h, r.x + 2.0f, r.y + 2.0f, r.w - 4.0f, 3.5f * sc, d->tint_abgr);
                 snprintf(buf, sizeof(buf), "%d:%s", i + 1, d->short_name);
                 draw_text_c(h, r.x + r.w * 0.5f, r.y + 9.0f * sc, sc * 1.0f,
-                            sel ? rgba(255, 255, 255, 255) : d->accent_abgr, buf);
+                            sel_cnt > 0 ? rgba(255, 255, 255, 255) : d->accent_abgr, buf);
                 snprintf(buf, sizeof(buf), "$%d", d->cost);
-                draw_text_c(h, r.x + r.w * 0.5f, r.y + 24.0f * sc, sc * 1.0f,
-                            afford ? rgba(255, 232, 95, 255) : rgba(235, 95, 95, 240), buf);
+                draw_text_c(h, r.x + r.w * 0.5f, r.y + 24.0f * sc, sc * 1.0f, cost_col, buf);
+
+                /* Per-player colored selection chips perched along top edge of each card in Co-op! */
+                if (joined_cnt > 1 && sel_cnt > 0) {
+                    float cw = 15.0f * sc, ch = 13.0f * sc, cgap = 2.5f * sc;
+                    float row_w = (float)sel_cnt * cw + (float)(sel_cnt - 1) * cgap;
+                    float cx0 = r.x + (r.w - row_w) * 0.5f;
+                    float cy0 = r.y - ch * 0.65f;
+                    for (int k = 0; k < sel_cnt; ++k) {
+                        const TdPlayer *sp = &g->players[sel_players[k]];
+                        float cx = cx0 + (float)k * (cw + cgap);
+                        rect_fill(h, cx, cy0, cw, ch, rgba(sp->color_r, sp->color_g, sp->color_b, 245));
+                        rect_outline(h, cx, cy0, cw, ch, 1.2f, rgba(8, 12, 20, 255));
+                        draw_text_c(h, cx + cw * 0.5f, cy0 + 2.5f * sc, sc * 0.80f, rgba(10, 12, 18, 255), sp->initial);
+                    }
+                }
             }
 
 #ifdef __ANDROID__
-            /* Top-right phone touch pills: WAVE, EMP, 1X/2X, PAUSE */
+            /* Top-right phone touch pills: WAVE, EMP, 1X/2X, MENU */
             {
                 rect_fill(h, b_wave.x, b_wave.y, b_wave.w, b_wave.h, g->wave_active ? rgba(22, 28, 40, 175) : rgba(22, 78, 46, 235));
                 rect_outline(h, b_wave.x, b_wave.y, b_wave.w, b_wave.h, 2.0f, g->wave_active ? rgba(80, 96, 118, 180) : rgba(110, 255, 160, 255));
+                if (g->wave_active) snprintf(buf, sizeof(buf), "IN WAVE");
+                else snprintf(buf, sizeof(buf), "WAVE +$%d", td_early_wave_bonus(g));
                 draw_text_c(h, b_wave.x + b_wave.w * 0.5f, b_wave.y + 10.0f * sc, sc * 0.82f,
-                            g->wave_active ? rgba(130, 145, 165, 210) : rgba(255, 240, 120, 255),
-                            g->wave_active ? "IN WAVE" : "WAVE +$25");
+                            g->wave_active ? rgba(130, 145, 165, 210) : rgba(255, 240, 120, 255), buf);
 
                 rect_fill(h, b_emp.x, b_emp.y, b_emp.w, b_emp.h, p0->emp_cd <= 0.0f ? rgba(18, 62, 86, 235) : rgba(18, 24, 36, 195));
                 rect_outline(h, b_emp.x, b_emp.y, b_emp.w, b_emp.h, 2.0f, p0->emp_cd <= 0.0f ? rgba(105, 238, 255, 255) : rgba(78, 92, 112, 180));

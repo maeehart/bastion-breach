@@ -30,7 +30,7 @@ extern "C" {
 #define TD_MAX_SND_Q      32u
 #define TD_MAX_STATIC_L   20u
 #define TD_MAP_COUNT      6u
-#define TD_WAVES_PER_MAP  6
+#define TD_WAVES_PER_MAP  8
 
 /* ---- Tile tactical roles ---- */
 typedef enum TdCellKind {
@@ -53,25 +53,30 @@ typedef enum TdPhase {
 
 /* ---- 6 Distinct Tower Archetypes (each upgrades MK1 -> MK2 -> MK3) ---- */
 typedef enum TdTowerKind {
-    TD_TOWER_GATLING = 0, /* Rapid twin-barrel kinetic autocannon */
+    TD_TOWER_GATLING = 0, /* Rapid twin-barrel kinetic autocannon (shreds shields & swarms) */
     TD_TOWER_CANNON  = 1, /* Heavy mortar artillery with explosive splash */
-    TD_TOWER_CRYO    = 2, /* Cryo-nitrogen frost projector (AoE slow) */
-    TD_TOWER_TESLA   = 3, /* High-voltage chain lightning spire (anti-armor) */
-    TD_TOWER_SNIPER  = 4, /* Long-range railgun (massive boss burst) */
-    TD_TOWER_FLAMER  = 5, /* Incendiary plasma jet (burn DoT + fire pools) */
+    TD_TOWER_CRYO    = 2, /* Cryo-nitrogen frost projector (slows, reveals stealth, stops blinks) */
+    TD_TOWER_TESLA   = 3, /* High-voltage chain lightning spire (anti-armor, MK3 stun) */
+    TD_TOWER_SNIPER  = 4, /* Long-range railgun (anti-armor, snipes healers/disruptors/bosses) */
+    TD_TOWER_FLAMER  = 5, /* Incendiary plasma jet (burn DoT, reveals stealth, +25% armor melt) */
     TD_TOWER_COUNT   = 6
 } TdTowerKind;
 
-/* ---- 7 Enemy Creep Archetypes ---- */
+/* ---- 12 Distinct Tactical Enemy Creep Archetypes ---- */
 typedef enum TdCreepKind {
-    TD_CREEP_SWARMER = 0, /* Fast numerous pink alien bugs */
-    TD_CREEP_RUNNER  = 1, /* Ultra-fast neon-yellow sprint bugs */
-    TD_CREEP_STALKER = 2, /* Agile emerald mid-HP hunters */
-    TD_CREEP_ARMORED = 3, /* Steel-plated enemy troopers (40% kinetic resist) */
-    TD_CREEP_BRUTE   = 4, /* Heavy orange juggernaut (3 Core damage) */
-    TD_CREEP_HEALER  = 5, /* Bio-medic pod that pulses area heals */
-    TD_CREEP_BOSS    = 6, /* Hive Matriarch boss (summons swarm at 50% HP) */
-    TD_CREEP_COUNT   = 7
+    TD_CREEP_SWARMER   = 0,  /* Fast numerous alien bugs */
+    TD_CREEP_RUNNER    = 1,  /* Ultra-fast neon-yellow sprinters */
+    TD_CREEP_STALKER   = 2,  /* Agile mid-HP violet hunters */
+    TD_CREEP_ARMORED   = 3,  /* Steel-plated troopers (55% physical resist; weak to Energy/Burn) */
+    TD_CREEP_SHIELDER  = 4,  /* Regenerating Cyan Energy Shield (55% energy resist; shred with Phys) */
+    TD_CREEP_BLINKER   = 5,  /* Phase-blinks forward when hit (Cryo slow or EMP locks out blink) */
+    TD_CREEP_SPLITTER  = 6,  /* Toxic brood carrier: splits into 3 Swarmers on death (2 if chilled) */
+    TD_CREEP_CLOAKED   = 7,  /* Stealthed infiltrator: hidden until Hero/Cryo/Flamer/EMP/MK3 reveals */
+    TD_CREEP_DISRUPTOR = 8,  /* Sapper: pulses EMP jammer disabling towers (Overclock clears jam) */
+    TD_CREEP_HEALER    = 9,  /* Bio-medic pod that pulses area heals (+16% HP) */
+    TD_CREEP_BRUTE     = 10, /* Heavy siege juggernaut (50% slow resist, 4 Core damage) */
+    TD_CREEP_BOSS      = 11, /* Hive Matriarch boss (multi-phase summons + jam roar, 8 Core dmg) */
+    TD_CREEP_COUNT     = 12
 } TdCreepKind;
 
 /* ---- Procedural SFX IDs ---- */
@@ -194,7 +199,8 @@ typedef struct TdTower {
     float    fire_cd;
     float    recoil;
     float    pulse_phase;
-    float    overclock_t;      /* >0 when boosted +30% RoF by nearby Engineer hero */
+    float    overclock_t;      /* >0 when boosted +31% RoF by nearby Engineer hero */
+    float    jammed_timer;     /* >0 when jammed by Disruptor Sapper / Boss Roar */
     int      invested_gold;
     int      kills;
 } TdTower;
@@ -205,9 +211,12 @@ typedef struct TdCreep {
     uint8_t  kind;             /* TdCreepKind */
     uint8_t  lane;             /* 0..TD_MAX_LANES-1 */
     uint8_t  wp_idx;           /* next waypoint index */
-    uint8_t  boss_summoned;
+    uint8_t  boss_phase;       /* 0 -> 1 at 66% HP -> 2 at 33% HP */
+    uint8_t  is_split_child;   /* 1 if spawned by Splitter Brood (reduced bounty) */
     uint32_t ent_id;           /* MK_World entity id */
     float    hp, max_hp;
+    float    shield, max_shield;
+    float    shield_regen_cd;
     float    base_speed;
     float    progress;         /* monotonic distance marched along lane */
     float    slow_timer;
@@ -216,7 +225,8 @@ typedef struct TdCreep {
     float    burn_timer;
     float    burn_dps;
     uint8_t  burn_owner;
-    float    heal_cd;
+    float    ability_cd;       /* Healer pulse / Disruptor jam / Blinker phase cd */
+    float    revealed_timer;   /* >0 when Cloaked Infiltrator is detected */
     float    flash_timer;
     float    scale;
     int      bounty;
@@ -308,7 +318,7 @@ typedef struct TdSpawnItem {
     float   hp_scale;
 } TdSpawnItem;
 
-#define TD_MAX_SPAWN_Q 96u
+#define TD_MAX_SPAWN_Q 160u
 
 /* ---- Master Game State ---- */
 typedef struct TdGame {
@@ -390,7 +400,7 @@ typedef struct TdGame {
     int              snd_q[TD_MAX_SND_Q];
     uint32_t         snd_head, snd_tail;
 
-    char             event_banner[64];
+    char             event_banner[80];
     float            event_banner_timer;
     uint32_t         event_banner_col;
 } TdGame;
@@ -409,6 +419,9 @@ void              td_game_setup_demo_scene(TdGame *g, int scene_kind);
 int               td_game_pop_sound(TdGame *g);
 const TdTowerDef *td_tower_def(int kind);
 const TdMapInfo  *td_map_info(int map_idx);
+const char       *td_wave_preview_text(const TdGame *g, int wave_idx);
+int               td_early_wave_bonus(const TdGame *g);
+int               td_creep_is_targetable(const TdCreep *cr, int tower_level);
 int               td_tower_upgrade_cost(const TdTower *t);
 int               td_tower_sell_value(const TdTower *t);
 float             td_tower_range(const TdTower *t);

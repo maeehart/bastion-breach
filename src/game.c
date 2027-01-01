@@ -61,39 +61,39 @@ int td_game_pop_sound(TdGame *g) {
  * ============================================================================ */
 
 static const TdTowerDef TOWERS[TD_TOWER_COUNT] = {
-    /* GATLING */
-    { "GATLING TURRET", "GAT", "RAPID DPS",     60,  5.6f,  13.0f, 0.24f, 24.0f, 0.0f,
+    /* GATLING — shreds Energy Shields & fast packs */
+    { "GATLING TURRET", "GAT", "PHYS / SHLDS",  70,  5.5f,  12.5f, 0.24f, 24.0f, 0.0f,
       0xFF42C8FFu, 0xFF66EAFFu },
-    /* CANNON */
-    { "MORTAR CANNON",  "CAN", "AOE SPLASH",    95,  6.4f,  46.0f, 1.25f, 15.0f, 2.75f,
+    /* CANNON — explosive physical AoE */
+    { "MORTAR CANNON",  "CAN", "AOE SPLASH",   105,  6.3f,  46.0f, 1.30f, 15.0f, 2.70f,
       0xFF3882FFu, 0xFF68B8FFu },
-    /* CRYO */
-    { "CRYO EMITTER",   "CRY", "AREA SLOW",     80,  5.2f,  10.0f, 0.72f, 18.0f, 2.40f,
+    /* CRYO — slow + stealth reveal + blink lock */
+    { "CRYO EMITTER",   "CRY", "SLOW + SCAN",   90,  5.2f,   9.5f, 0.74f, 18.0f, 2.45f,
       0xFFFFE670u, 0xFFFFF4B8u },
-    /* TESLA */
-    { "TESLA COIL",     "TES", "CHAIN ZAP",    115,  5.8f,  28.0f, 0.82f,  0.0f, 0.0f,
+    /* TESLA — anti-armor chain lightning */
+    { "TESLA COIL",     "TES", "ANTI-ARMOR",   130,  5.8f,  29.0f, 0.84f,  0.0f, 0.0f,
       0xFFFF88A8u, 0xFFFFCCEEu },
-    /* SNIPER */
-    { "RAIL SNIPER",    "SNP", "BOSS KILLER",  125, 11.8f,  98.0f, 1.80f,  0.0f, 0.0f,
+    /* SNIPER — long-range armor-piercing priority killer */
+    { "RAIL SNIPER",    "SNP", "PRIORITY KILL",145, 11.8f, 102.0f, 1.85f,  0.0f, 0.0f,
       0xFF88FF64u, 0xFFC4FFAAu },
-    /* FLAMER */
-    { "PLASMA FLAMER",  "FLM", "BURN + POOL",   90,  4.4f,  18.0f, 0.36f, 13.5f, 1.65f,
+    /* FLAMER — reveals stealth + melts armor (+25% dmg taken) */
+    { "PLASMA FLAMER",  "FLM", "MELT + SCAN",  100,  4.4f,  17.0f, 0.37f, 13.5f, 1.70f,
       0xFF3060FFu, 0xFF55C8FFu }
 };
 
 static const TdMapInfo MAPS[TD_MAP_COUNT] = {
     { "OUTPOST ALPHA",   "STARPORT HANGAR & COOLANT CHANNELS", "CLASSIC S-CURVE KILLBOX",
-      0xFF4C443Eu, 0xFF564D46u, 0xFF282E38u, 0xFF313844u, 0xFF748494u, 0xFF625A54u, 0xFF7A5620u, 220 },
+      0xFF4C443Eu, 0xFF564D46u, 0xFF282E38u, 0xFF313844u, 0xFF748494u, 0xFF625A54u, 0xFF7A5620u, 145 },
     { "CANYON CANAL",    "HYDRO-PLANT TWIN CROSSINGS",         "DUAL BRIDGES OVER RIVER",
-      0xFF464C40u, 0xFF4F5648u, 0xFF283034u, 0xFF313A3Fu, 0xFF708A78u, 0xFF5A6258u, 0xFF6A681Eu, 235 },
+      0xFF464C40u, 0xFF4F5648u, 0xFF283034u, 0xFF313A3Fu, 0xFF708A78u, 0xFF5A6258u, 0xFF6A681Eu, 155 },
     { "CRYO VAULT",      "SUB-ZERO NITROGEN CHASM",            "DUAL PORTAL X-CROSSOVER",
-      0xFF5C5248u, 0xFF685C52u, 0xFF36363Cu, 0xFF404048u, 0xFF9AA89Au, 0xFF6A5E54u, 0xFF9C7222u, 250 },
+      0xFF5C5248u, 0xFF685C52u, 0xFF36363Cu, 0xFF404048u, 0xFF9AA89Au, 0xFF6A5E54u, 0xFF9C7222u, 165 },
     { "MAGMA FOUNDRY",   "MOLTEN SMELTER BRIDGES",             "270-DEGREE CORE PENINSULA",
-      0xFF3A3A44u, 0xFF444450u, 0xFF222430u, 0xFF2A2C3Au, 0xFF666E82u, 0xFF464856u, 0xFF1E52CCu, 265 },
+      0xFF3A3A44u, 0xFF444450u, 0xFF222430u, 0xFF2A2C3Au, 0xFF666E82u, 0xFF464856u, 0xFF1E52CCu, 175 },
     { "SINGULARITY LAB", "QUANTUM 3-TIER CITADEL",             "TWIN LANES AROUND ARCHON",
-      0xFF463B48u, 0xFF504452u, 0xFF262230u, 0xFF302B3Cu, 0xFF826C86u, 0xFF5E4E5Cu, 0xFF8E2A6Au, 280 },
+      0xFF463B48u, 0xFF504452u, 0xFF262230u, 0xFF302B3Cu, 0xFF826C86u, 0xFF5E4E5Cu, 0xFF8E2A6Au, 185 },
     { "HIVE CITADEL",    "CRIMSON ALIEN BREACH FINALE",        "TWIN HIVE PORTALS + BOSSES",
-      0xFF3B3444u, 0xFF443C4Eu, 0xFF241E2Eu, 0xFF2D2638u, 0xFF6C627Eu, 0xFF543C4Eu, 0xFF286C2Eu, 300 }
+      0xFF3B3444u, 0xFF443C4Eu, 0xFF241E2Eu, 0xFF2D2638u, 0xFF6C627Eu, 0xFF543C4Eu, 0xFF286C2Eu, 195 }
 };
 
 const TdTowerDef *td_tower_def(int kind) {
@@ -106,16 +106,49 @@ const TdMapInfo *td_map_info(int map_idx) {
     return &MAPS[map_idx];
 }
 
+const char *td_wave_preview_text(const TdGame *g, int wave_idx) {
+    static const char *PREVIEWS[TD_WAVES_PER_MAP] = {
+        "NEXT W1: SWARMERS + RUNNERS  (BUILD EARLY COVERAGE)",
+        "NEXT W2: ARMORED PHALANX  (USE TESLA / SNIPER / FLAMER)",
+        "NEXT W3: ENERGY SHIELDERS + BLINKERS  (PHYS + CRYO!)",
+        "NEXT W4: CLOAKED + SPLITTERS  (HERO / CRYO / FLAMER SCAN!)",
+        "NEXT W5: DISRUPTORS + HEALERS  (SNIPE OR OVERCLOCK!)",
+        "NEXT W6: SIEGE BRUTES + SHIELDERS  (HEAVY ARMOR PUSH)",
+        "NEXT W7: COMBINED BLITZ  (CLOAK + JAMMERS + SPLITTERS)",
+        "NEXT W8: HIVE MATRIARCH BOSS  (ALL HANDS ON DECK!)"
+    };
+    if (!g) return PREVIEWS[0];
+    if (wave_idx < 0) wave_idx = 0;
+    if (wave_idx < TD_WAVES_PER_MAP) return PREVIEWS[wave_idx];
+    return "NEXT ENDLESS WAVE: APEX BOSS + MIXED ELITES!";
+}
+
+int td_early_wave_bonus(const TdGame *g) {
+    int b;
+    if (!g || g->wave_active) return 0;
+    b = (int)(g->wave_prep_timer * 2.4f + 0.5f);
+    if (b < 8) b = 8;
+    if (b > 20) b = 20;
+    return b;
+}
+
+int td_creep_is_targetable(const TdCreep *cr, int tower_level) {
+    if (!cr || !cr->active) return 0;
+    if (cr->kind != TD_CREEP_CLOAKED) return 1;
+    if (tower_level >= 3) return 1; /* MK3 towers have integrated sensor arrays! */
+    return (cr->revealed_timer > 0.0f) ? 1 : 0;
+}
+
 int td_tower_upgrade_cost(const TdTower *t) {
     const TdTowerDef *d;
     if (!t || !t->active || t->level >= 3u) return 0;
     d = td_tower_def((int)t->kind);
-    return (t->level == 1u) ? (int)((float)d->cost * 1.20f) : (int)((float)d->cost * 1.85f);
+    return (t->level == 1u) ? (int)((float)d->cost * 1.35f + 0.5f) : (int)((float)d->cost * 2.10f + 0.5f);
 }
 
 int td_tower_sell_value(const TdTower *t) {
     if (!t || !t->active) return 0;
-    return (t->invested_gold * 3) / 4;
+    return (t->invested_gold * 65) / 100;
 }
 
 float td_tower_range(const TdTower *t) {
@@ -129,7 +162,7 @@ float td_tower_damage(const TdTower *t) {
     const TdTowerDef *d;
     if (!t) return 10.0f;
     d = td_tower_def((int)t->kind);
-    return d->damage * (t->level == 1u ? 1.0f : (t->level == 2u ? 1.60f : 2.45f));
+    return d->damage * (t->level == 1u ? 1.0f : (t->level == 2u ? 1.58f : 2.38f));
 }
 
 float td_tower_fire_interval(const TdTower *t) {
@@ -137,7 +170,7 @@ float td_tower_fire_interval(const TdTower *t) {
     float base;
     if (!t) return 0.5f;
     d = td_tower_def((int)t->kind);
-    base = d->fire_interval * (t->level == 1u ? 1.0f : (t->level == 2u ? 0.85f : 0.72f));
+    base = d->fire_interval * (t->level == 1u ? 1.0f : (t->level == 2u ? 0.86f : 0.74f));
     if (t->overclock_t > 0.0f) base *= 0.76f; /* +31% fire rate when boosted by an Engineer! */
     return base;
 }
@@ -703,8 +736,11 @@ static void build_wave_queue(TdGame *g) {
     int wv = g->wave;
     int mp = g->map_idx;
     int joined = td_joined_count(g);
-    float coop_hp = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.24f;
-    float base_hp = (1.0f + (float)mp * 0.32f + (float)wv * 0.24f) * coop_hp;
+    float coop_hp = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.42f;
+    float coop_cnt = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.20f;
+    float endless_mul = (wv >= TD_WAVES_PER_MAP) ? powf(1.28f, (float)(wv - TD_WAVES_PER_MAP + 1)) : 1.0f;
+    float base_hp = (1.15f + (float)mp * 0.36f + (float)(wv < TD_WAVES_PER_MAP ? wv : TD_WAVES_PER_MAP - 1) * 0.28f)
+                    * coop_hp * endless_mul;
     int is_boss_wave = ((wv + 1) % TD_WAVES_PER_MAP == 0);
 
     g->spawn_head = 0u;
@@ -712,59 +748,84 @@ static void build_wave_queue(TdGame *g) {
     g->spawn_timer = 0.25f;
 
     if (wv == 0) {
-        /* Opening wave: brisk swarmer scouts + stalker vanguard */
-        int n = 10 + mp * 2;
+        /* Wave 1: brisk swarmer & runner vanguard — forces immediate coverage */
+        int n = (int)((float)(12 + mp * 2) * coop_cnt + 0.5f);
         for (int i = 0; i < n; ++i) {
-            enqueue_spawn(g, (i % 4 == 3) ? TD_CREEP_STALKER : TD_CREEP_SWARMER,
-                          (uint8_t)i, 0.72f, base_hp);
+            uint8_t k = (i % 4 == 3) ? TD_CREEP_RUNNER
+                      : ((mp >= 2 && i % 6 == 5) ? TD_CREEP_STALKER : TD_CREEP_SWARMER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.64f, base_hp);
         }
     } else if (wv == 1) {
-        /* Wave 2: fast yellow runners + swarm pack */
-        int n = 12 + mp * 2;
+        /* Wave 2: Armored Phalanx + Stalkers — punishes pure kinetic spam */
+        int n = (int)((float)(14 + mp * 2) * coop_cnt + 0.5f);
         for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 3 == 0) ? TD_CREEP_RUNNER : TD_CREEP_SWARMER;
-            enqueue_spawn(g, k, (uint8_t)i, 0.60f, base_hp);
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_ARMORED
+                      : ((i % 4 == 1) ? TD_CREEP_STALKER : TD_CREEP_SWARMER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.66f, base_hp);
         }
     } else if (wv == 2) {
-        /* Wave 3: armored troopers + stalkers + healer support */
-        int n = 12 + mp * 2;
+        /* Wave 3: Energy Shielders + Phase Blinkers — forces Physical + Cryo combo */
+        int n = (int)((float)(15 + mp * 2) * coop_cnt + 0.5f);
         for (int i = 0; i < n; ++i) {
-            uint8_t k = (i == n / 2) ? TD_CREEP_HEALER
-                      : ((i % 3 == 0) ? TD_CREEP_ARMORED : TD_CREEP_STALKER);
-            enqueue_spawn(g, k, (uint8_t)i, 0.78f, base_hp);
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_SHIELDER
+                      : ((i % 3 == 1) ? TD_CREEP_BLINKER : TD_CREEP_RUNNER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.68f, base_hp);
         }
     } else if (wv == 3) {
-        /* Wave 4: brute assault + runner flankers + healer */
-        int n = 13 + mp * 2;
+        /* Wave 4: Cloaked Infiltrators + Splitter Broods — Hero/Cryo/Flamer scan + AoE! */
+        int n = (int)((float)(15 + mp * 2) * coop_cnt + 0.5f);
         for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 5 == 0) ? TD_CREEP_BRUTE
-                      : ((i % 6 == 3) ? TD_CREEP_HEALER
-                      : ((i & 1) ? TD_CREEP_RUNNER : TD_CREEP_ARMORED));
-            enqueue_spawn(g, k, (uint8_t)i, 0.74f, base_hp);
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_CLOAKED
+                      : ((i % 4 == 2) ? TD_CREEP_SPLITTER : TD_CREEP_STALKER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.68f, base_hp);
         }
     } else if (wv == 4) {
-        /* Wave 5: mixed heavy siege */
-        int n = 16 + mp * 2;
+        /* Wave 5: Disruptor Sappers + Bio-Healers + Armored Column */
+        int n = (int)((float)(17 + mp * 2) * coop_cnt + 0.5f);
+        for (int i = 0; i < n; ++i) {
+            uint8_t k = (i % 5 == 1) ? TD_CREEP_DISRUPTOR
+                      : ((i % 5 == 3) ? TD_CREEP_HEALER
+                      : ((i & 1) ? TD_CREEP_ARMORED : TD_CREEP_SHIELDER));
+            enqueue_spawn(g, k, (uint8_t)i, 0.64f, base_hp * 1.05f);
+        }
+    } else if (wv == 5) {
+        /* Wave 6: Siege Brutes + Shielders + Healers + Blinkers */
+        int n = (int)((float)(18 + mp * 3) * coop_cnt + 0.5f);
         for (int i = 0; i < n; ++i) {
             uint8_t k = (i % 4 == 0) ? TD_CREEP_BRUTE
-                      : ((i % 5 == 2) ? TD_CREEP_HEALER
-                      : ((i % 3 == 1) ? TD_CREEP_ARMORED : TD_CREEP_RUNNER));
-            enqueue_spawn(g, k, (uint8_t)i, 0.64f, base_hp * 1.08f);
+                      : ((i % 6 == 3) ? TD_CREEP_HEALER
+                      : ((i % 3 == 1) ? TD_CREEP_SHIELDER : TD_CREEP_BLINKER));
+            enqueue_spawn(g, k, (uint8_t)i, 0.60f, base_hp * 1.10f);
+        }
+    } else if (wv == 6) {
+        /* Wave 7: Combined-Arms Blitz (Cloaked + Disruptors + Splitters + Brutes) */
+        int n = (int)((float)(20 + mp * 3) * coop_cnt + 0.5f);
+        for (int i = 0; i < n; ++i) {
+            uint8_t k = (i % 5 == 0) ? TD_CREEP_BRUTE
+                      : ((i % 5 == 1) ? TD_CREEP_DISRUPTOR
+                      : ((i % 5 == 2) ? TD_CREEP_CLOAKED
+                      : ((i % 5 == 3) ? TD_CREEP_SPLITTER : TD_CREEP_HEALER)));
+            enqueue_spawn(g, k, (uint8_t)i, 0.54f, base_hp * 1.14f);
         }
     } else {
-        /* Boss / Endless waves: royal escort + Hive Matriarch Boss(es)! */
-        int bosses = 1 + (wv / TD_WAVES_PER_MAP) + (mp == (int)TD_MAP_COUNT - 1 ? 1 : 0);
-        int escorts = 10 + mp * 2;
+        /* Wave 8 / Endless: Multi-Phase Hive Matriarch Boss(es) + Elite Escort! */
+        int bosses = 1 + (wv / TD_WAVES_PER_MAP) + (mp >= (int)TD_MAP_COUNT - 2 ? 1 : 0);
+        int escorts = (int)((float)(12 + mp * 2) * coop_cnt + 0.5f);
         if (bosses > 3) bosses = 3;
         for (int i = 0; i < escorts / 2; ++i) {
-            enqueue_spawn(g, (i & 1) ? TD_CREEP_ARMORED : TD_CREEP_RUNNER, (uint8_t)i, 0.56f, base_hp);
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_SHIELDER
+                      : ((i % 3 == 1) ? TD_CREEP_CLOAKED : TD_CREEP_SPLITTER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.52f, base_hp);
         }
         for (int b = 0; b < bosses; ++b) {
-            enqueue_spawn(g, TD_CREEP_BOSS, (uint8_t)b, 1.35f, base_hp * (is_boss_wave ? 1.15f : 1.0f));
-            enqueue_spawn(g, TD_CREEP_HEALER, (uint8_t)b, 0.70f, base_hp);
+            enqueue_spawn(g, TD_CREEP_BOSS, (uint8_t)b, 1.35f, base_hp * (is_boss_wave ? 1.25f : 1.05f));
+            enqueue_spawn(g, TD_CREEP_HEALER, (uint8_t)b, 0.55f, base_hp);
+            enqueue_spawn(g, TD_CREEP_DISRUPTOR, (uint8_t)(b + 1), 0.65f, base_hp);
         }
         for (int i = 0; i < escorts / 2; ++i) {
-            enqueue_spawn(g, (i % 3 == 0) ? TD_CREEP_BRUTE : TD_CREEP_STALKER, (uint8_t)(i + 1), 0.62f, base_hp);
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_BRUTE
+                      : ((i % 3 == 1) ? TD_CREEP_BLINKER : TD_CREEP_ARMORED);
+            enqueue_spawn(g, k, (uint8_t)(i + 1), 0.56f, base_hp);
         }
     }
 }
@@ -805,7 +866,7 @@ static int spawn_creep(TdGame *g, uint8_t kind, uint8_t lane, float hp_scale,
     int slot = -1;
     TdCreep *cr;
     const TdLane *ln;
-    float sx, sy, sz, hp, spd, sc, rad;
+    float sx, sy, sz, hp, shield = 0.0f, spd, sc, rad, abil_cd = 2.6f;
     uint16_t mesh;
     uint32_t tint;
     int bounty, cdmg;
@@ -825,29 +886,45 @@ static int spawn_creep(TdGame *g, uint8_t kind, uint8_t lane, float hp_scale,
 
     switch (kind) {
         case TD_CREEP_RUNNER:
-            hp = 44.0f; spd = 4.25f; sc = 0.88f; rad = 0.38f; bounty = 11; cdmg = 1;
+            hp = 48.0f; spd = 4.50f; sc = 0.88f; rad = 0.38f; bounty = 8; cdmg = 1;
             mesh = MK_MESH_ALIEN_BUG; tint = td_rgba(255, 228, 72, 255); break;
         case TD_CREEP_STALKER:
-            hp = 92.0f; spd = 2.85f; sc = 1.04f; rad = 0.44f; bounty = 14; cdmg = 1;
-            mesh = MK_MESH_ALIEN_BUG; tint = td_rgba(88, 245, 118, 255); break;
+            hp = 105.0f; spd = 2.95f; sc = 1.04f; rad = 0.44f; bounty = 10; cdmg = 1;
+            mesh = MK_MESH_ALIEN_BUG; tint = td_rgba(128, 245, 118, 255); break;
         case TD_CREEP_ARMORED:
-            hp = 165.0f; spd = 2.15f; sc = 1.05f; rad = 0.46f; bounty = 18; cdmg = 2;
+            hp = 190.0f; spd = 2.15f; sc = 1.06f; rad = 0.46f; bounty = 13; cdmg = 2;
             mesh = MK_MESH_ENEMY; tint = td_rgba(116, 152, 206, 255); break;
-        case TD_CREEP_BRUTE:
-            hp = 380.0f; spd = 1.55f; sc = 1.18f; rad = 0.62f; bounty = 32; cdmg = 3;
-            mesh = MK_MESH_ALIEN_BRUTE; tint = td_rgba(255, 128, 52, 255); break;
+        case TD_CREEP_SHIELDER:
+            hp = 110.0f; shield = 145.0f; spd = 2.35f; sc = 1.04f; rad = 0.46f; bounty = 14; cdmg = 2;
+            mesh = MK_MESH_RANGER; tint = td_rgba(78, 218, 255, 255); break;
+        case TD_CREEP_BLINKER:
+            hp = 115.0f; spd = 3.15f; sc = 0.98f; rad = 0.42f; bounty = 14; cdmg = 1; abil_cd = 1.2f;
+            mesh = MK_MESH_ALIEN_BUG; tint = td_rgba(205, 92, 255, 255); break;
+        case TD_CREEP_SPLITTER:
+            hp = 165.0f; spd = 2.25f; sc = 1.16f; rad = 0.52f; bounty = 15; cdmg = 2;
+            mesh = MK_MESH_ALIEN_BUG; tint = td_rgba(142, 255, 64, 255); break;
+        case TD_CREEP_CLOAKED:
+            hp = 112.0f; spd = 3.25f; sc = 0.96f; rad = 0.40f; bounty = 14; cdmg = 2;
+            mesh = MK_MESH_CIVILIAN; tint = td_rgba(44, 78, 92, 255); break;
+        case TD_CREEP_DISRUPTOR:
+            hp = 175.0f; spd = 2.10f; sc = 1.08f; rad = 0.48f; bounty = 17; cdmg = 2; abil_cd = 3.4f;
+            mesh = MK_MESH_TRADER; tint = td_rgba(255, 138, 36, 255); break;
         case TD_CREEP_HEALER:
-            hp = 145.0f; spd = 2.25f; sc = 1.02f; rad = 0.46f; bounty = 24; cdmg = 1;
+            hp = 165.0f; spd = 2.25f; sc = 1.02f; rad = 0.46f; bounty = 16; cdmg = 1; abil_cd = 2.5f;
             mesh = MK_MESH_MEDIC; tint = td_rgba(84, 245, 212, 255); break;
+        case TD_CREEP_BRUTE:
+            hp = 460.0f; spd = 1.60f; sc = 1.22f; rad = 0.62f; bounty = 26; cdmg = 4;
+            mesh = MK_MESH_ALIEN_BRUTE; tint = td_rgba(255, 108, 48, 255); break;
         case TD_CREEP_BOSS:
-            hp = 1450.0f; spd = 1.25f; sc = 1.52f; rad = 0.82f; bounty = 120; cdmg = 6;
+            hp = 1850.0f; shield = 420.0f; spd = 1.28f; sc = 1.56f; rad = 0.84f; bounty = 85; cdmg = 8;
             mesh = MK_MESH_ALIEN_BRUTE; tint = td_rgba(245, 72, 238, 255); break;
         default: /* SWARMER */
-            hp = 58.0f; spd = 2.75f; sc = 0.94f; rad = 0.40f; bounty = 10; cdmg = 1;
+            hp = 64.0f; spd = 2.85f; sc = 0.92f; rad = 0.40f; bounty = 7; cdmg = 1;
             mesh = MK_MESH_ALIEN_BUG; tint = td_rgba(248, 96, 168, 255); break;
     }
 
     hp *= hp_scale;
+    shield *= hp_scale;
     eid = alloc_creep_ent(g, sx, sy, sz, rad, hp, mesh, (uint16_t)kind);
     if (eid == UINT32_MAX) return -1;
 
@@ -864,17 +941,19 @@ static int spawn_creep(TdGame *g, uint8_t kind, uint8_t lane, float hp_scale,
     cr->ent_id     = eid;
     cr->hp         = hp;
     cr->max_hp     = hp;
+    cr->shield     = shield;
+    cr->max_shield = shield;
     cr->base_speed = spd;
     cr->scale      = sc;
     cr->bounty     = bounty;
     cr->core_dmg   = cdmg;
     cr->base_tint  = tint;
-    cr->heal_cd    = 2.6f;
+    cr->ability_cd = abil_cd;
 
     if (kind == TD_CREEP_BOSS) {
         g->boss_creep_idx = slot;
         push_sound(g, TD_SND_BOSS_ROAR);
-        set_event_banner(g, "WARNING: HIVE MATRIARCH INBOUND!", 3.2f, td_rgba(255, 92, 245, 255));
+        set_event_banner(g, "WARNING: HIVE MATRIARCH INBOUND! (SHIELD + JAM ROAR)", 3.4f, td_rgba(255, 92, 245, 255));
     }
     return slot;
 }
@@ -884,7 +963,8 @@ static void award_gold_kill(TdGame *g, int creep_idx, int owner_idx, int tower_i
     MK_World *w = &g->world;
     uint32_t eid = cr->ent_id;
     int joined = td_joined_count(g);
-    int shared;
+    int total_bounty = cr->is_split_child ? 3 : cr->bounty;
+    int shared, rem, popup_amt;
     char msg[24];
 
     if (!cr->active) return;
@@ -895,15 +975,32 @@ static void award_gold_kill(TdGame *g, int creep_idx, int owner_idx, int tower_i
     }
     if (g->boss_creep_idx == creep_idx) g->boss_creep_idx = -1;
 
-    /* Generous co-op gold share so every builder stays active + last-hit bonus! */
-    shared = (joined <= 1) ? cr->bounty : ((cr->bounty * 75) / (100 * joined) + 4);
-    for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
-        if (!g->players[p].joined) continue;
-        g->players[p].gold += shared;
-        g->players[p].total_gold += shared;
+    /* Tight, balanced co-op economy: split bounty cleanly without 2.5x inflation,
+     * rotating rounding remainders + a small $2 last-hit skill bonus! */
+    if (joined <= 1) {
+        shared = total_bounty;
+        rem = 0;
+        popup_amt = total_bounty;
+    } else {
+        int pool = (total_bounty * 110) / 100;
+        shared = pool / joined;
+        rem = pool % joined;
+        popup_amt = shared + (rem > 0 ? 1 : 0);
+    }
+    {
+        int j_idx = 0;
+        int rot = (joined > 0) ? (g->total_kills % joined) : 0;
+        for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
+            int extra;
+            if (!g->players[p].joined) continue;
+            extra = (rem > 0 && ((j_idx - rot + joined) % joined) < rem) ? 1 : 0;
+            g->players[p].gold += shared + extra;
+            g->players[p].total_gold += shared + extra;
+            j_idx++;
+        }
     }
     if (owner_idx >= 0 && owner_idx < (int)TD_MAX_PLAYERS && g->players[owner_idx].joined) {
-        int bonus = (joined > 1) ? 3 : 0;
+        int bonus = (joined > 1 && !cr->is_split_child) ? 2 : 0;
         g->players[owner_idx].gold += bonus;
         g->players[owner_idx].total_gold += bonus;
         g->players[owner_idx].kills++;
@@ -927,9 +1024,75 @@ static void award_gold_kill(TdGame *g, int creep_idx, int owner_idx, int tower_i
             g->cam_shake = fmaxf(g->cam_shake, 0.50f);
             spawn_fx(g, MK_MESH_RING, x, y, z + 0.08f, 0.0f, 0.0f, 0.0f, 1.0f, 7.5f, 0.48f, td_rgba(255, 110, 245, 255));
         }
-        snprintf(msg, sizeof(msg), "+$%d", shared);
+        snprintf(msg, sizeof(msg), "+$%d", popup_amt);
         spawn_popup(g, x, y, z + 1.45f, msg, td_rgba(255, 232, 92, 255));
     }
+}
+
+static void trigger_tower_jam_pulse(TdGame *g, float wx, float wy, float wz, float radius, float dur) {
+    int jammed_any = 0;
+    spawn_fx(g, MK_MESH_RING, wx, wy, wz + 0.12f, 0.0f, 0.0f, 0.0f, 0.6f, radius * 2.0f, 0.40f, td_rgba(255, 140, 32, 255));
+    for (int t = 0; t < (int)TD_MAX_TOWERS; ++t) {
+        TdTower *tw = &g->towers[t];
+        float dx, dy;
+        if (!tw->active) continue;
+        dx = tw->wx - wx;
+        dy = tw->wy - wy;
+        if (dx * dx + dy * dy <= radius * radius) {
+            if (tw->overclock_t > 0.0f) {
+                /* Engineer Overclock shields the tower from jamming! */
+                spawn_popup(g, tw->wx, tw->wy, tw->wz + 1.9f, "SHIELDED!", td_rgba(110, 248, 255, 255));
+            } else {
+                tw->jammed_timer = fmaxf(tw->jammed_timer, dur);
+                jammed_any = 1;
+            }
+        }
+    }
+    if (jammed_any) push_sound(g, TD_SND_EMP);
+}
+
+static void advance_creep_blink(TdGame *g, TdCreep *cr, float dist) {
+    MK_World *w = &g->world;
+    const TdLane *ln = &g->lanes[cr->lane];
+    uint32_t eid = cr->ent_id;
+    float ox = w->px[eid], oy = w->py[eid], oz = w->pz[eid];
+    float rem = dist;
+
+    spawn_fx(g, MK_MESH_RING, ox, oy, oz + 0.12f, 0.0f, 0.0f, 0.0f, 0.4f, 2.2f, 0.28f, td_rgba(210, 95, 255, 255));
+    while (rem > 0.05f && (int)cr->wp_idx < ln->count) {
+        float tx = ln->wx[cr->wp_idx] - 0.5f;
+        float ty = ln->wy[cr->wp_idx] - 0.5f;
+        float dx = tx - w->px[eid], dy = ty - w->py[eid];
+        float d = sqrtf(dx * dx + dy * dy);
+        if (d <= rem) {
+            /* Stop 1.2 tiles short of Reactor Core so a blink never insta-kills unfairly */
+            if ((int)cr->wp_idx + 1 >= ln->count) {
+                float back = fminf(d, 1.2f);
+                if (d > back) {
+                    float mv = d - back;
+                    w->px[eid] += (dx / d) * mv;
+                    w->py[eid] += (dy / d) * mv;
+                    cr->progress += mv;
+                }
+                break;
+            }
+            w->px[eid] = tx;
+            w->py[eid] = ty;
+            cr->progress += d;
+            rem -= d;
+            cr->wp_idx++;
+        } else {
+            w->px[eid] += (dx / d) * rem;
+            w->py[eid] += (dy / d) * rem;
+            cr->progress += rem;
+            w->yaw[eid] = atan2f(dy, dx);
+            rem = 0.0f;
+        }
+    }
+    w->pz[eid] = mk_sample_ground_z(w, w->px[eid], w->py[eid]);
+    spawn_beam(g, ox, oy, oz + 0.55f, w->px[eid], w->py[eid], w->pz[eid] + 0.55f, 0.18f, 0.22f, td_rgba(215, 110, 255, 255));
+    spawn_fx(g, MK_MESH_RING, w->px[eid], w->py[eid], w->pz[eid] + 0.12f, 0.0f, 0.0f, 0.0f, 0.4f, 2.4f, 0.28f, td_rgba(225, 130, 255, 255));
+    spawn_popup(g, w->px[eid], w->py[eid], w->pz[eid] + 1.55f, "BLINK!", td_rgba(220, 120, 255, 255));
 }
 
 static void damage_creep(TdGame *g, int creep_idx, float raw_dmg, int is_energy,
@@ -940,26 +1103,90 @@ static void damage_creep(TdGame *g, int creep_idx, float raw_dmg, int is_energy,
     cr = &g->creeps[creep_idx];
     if (!cr->active) return;
 
-    /* Armored troopers resist 40% physical bullets/shells; Tesla/Sniper/Flamer pierce cleanly! */
-    if (cr->kind == TD_CREEP_ARMORED && !is_energy) dmg *= 0.60f;
+    /* Flamer burn synergy: burning creeps have melted armor and take +25% from ALL sources! */
+    if (cr->burn_timer > 0.0f) dmg *= 1.25f;
+
+    /* Energy Shield absorption: Energy resists 55% vs shields; Physical shreds shields at 130%! */
+    if (cr->shield > 0.0f) {
+        float sdmg = is_energy ? (dmg * 0.45f) : (dmg * 1.30f);
+        cr->shield_regen_cd = 4.2f;
+        if (sdmg <= cr->shield) {
+            cr->shield -= sdmg;
+            cr->flash_timer = 0.08f;
+            return;
+        }
+        {
+            float used_frac = cr->shield / (sdmg > 1e-4f ? sdmg : 1.0f);
+            cr->shield = 0.0f;
+            dmg *= (1.0f - clampf(used_frac, 0.0f, 1.0f));
+            spawn_popup(g, g->world.px[cr->ent_id], g->world.py[cr->ent_id],
+                        g->world.pz[cr->ent_id] + 1.6f, "SHIELD DOWN!", td_rgba(95, 232, 255, 255));
+        }
+    }
+
+    /* Physical armor resistances: Armored resists 55% phys, Brute resists 30% phys; Energy pierces! */
+    if (cr->kind == TD_CREEP_ARMORED && !is_energy) dmg *= 0.45f;
+    else if (cr->kind == TD_CREEP_BRUTE && !is_energy) dmg *= 0.70f;
+
     cr->hp -= dmg;
     cr->flash_timer = 0.09f;
     if (cr->ent_id < g->world.entity_count) g->world.hp[cr->ent_id] = fmaxf(0.0f, cr->hp);
 
-    /* Hive Matriarch summons 2 swarmers at 50% HP */
-    if (cr->kind == TD_CREEP_BOSS && !cr->boss_summoned && cr->hp > 0.0f && cr->hp <= cr->max_hp * 0.50f) {
+    /* Phase Blinker: teleports forward when hit (blocked if Cryo-slowed or EMP-stunned!) */
+    if (cr->kind == TD_CREEP_BLINKER && cr->hp > 0.0f && cr->ability_cd <= 0.0f &&
+        cr->slow_timer <= 0.0f && cr->stun_timer <= 0.0f) {
+        cr->ability_cd = 4.6f;
+        advance_creep_blink(g, cr, 3.0f);
+    }
+
+    /* Hive Matriarch 2-stage boss phases! */
+    if (cr->kind == TD_CREEP_BOSS && cr->hp > 0.0f) {
         uint32_t eid = cr->ent_id;
-        cr->boss_summoned = 1u;
-        push_sound(g, TD_SND_BOSS_ROAR);
-        spawn_fx(g, MK_MESH_RING, g->world.px[eid], g->world.py[eid], g->world.pz[eid] + 0.08f,
-                 0.0f, 0.0f, 0.0f, 1.0f, 5.2f, 0.36f, td_rgba(255, 95, 245, 255));
-        spawn_creep(g, TD_CREEP_SWARMER, cr->lane, 1.0f + (float)g->map_idx * 0.25f,
-                    (int)cr->wp_idx, g->world.px[eid] + 0.5f, g->world.py[eid] + 0.4f, 1);
-        spawn_creep(g, TD_CREEP_SWARMER, cr->lane, 1.0f + (float)g->map_idx * 0.25f,
-                    (int)cr->wp_idx, g->world.px[eid] - 0.5f, g->world.py[eid] - 0.4f, 1);
+        float bx = g->world.px[eid], by = g->world.py[eid], bz = g->world.pz[eid];
+        if (cr->boss_phase == 0u && cr->hp <= cr->max_hp * 0.66f) {
+            cr->boss_phase = 1u;
+            cr->base_speed *= 1.22f;
+            push_sound(g, TD_SND_BOSS_ROAR);
+            set_event_banner(g, "MATRIARCH PHASE 2: BROOD SPLITTERS + FRENZY!", 2.8f, td_rgba(255, 110, 245, 255));
+            spawn_fx(g, MK_MESH_RING, bx, by, bz + 0.08f, 0.0f, 0.0f, 0.0f, 1.0f, 5.5f, 0.38f, td_rgba(160, 255, 85, 255));
+            spawn_creep(g, TD_CREEP_SPLITTER, cr->lane, 0.90f + (float)g->map_idx * 0.22f, (int)cr->wp_idx, bx + 0.55f, by + 0.4f, 1);
+            spawn_creep(g, TD_CREEP_SPLITTER, cr->lane, 0.90f + (float)g->map_idx * 0.22f, (int)cr->wp_idx, bx - 0.55f, by - 0.4f, 1);
+        } else if (cr->boss_phase == 1u && cr->hp <= cr->max_hp * 0.33f) {
+            cr->boss_phase = 2u;
+            cr->shield = cr->max_shield * 0.60f;
+            cr->shield_regen_cd = 4.5f;
+            push_sound(g, TD_SND_BOSS_ROAR);
+            set_event_banner(g, "MATRIARCH PHASE 3: JAMMING ROAR + SHIELDERS!", 2.8f, td_rgba(255, 128, 52, 255));
+            trigger_tower_jam_pulse(g, bx, by, bz, 5.5f, 2.6f);
+            spawn_creep(g, TD_CREEP_SHIELDER, cr->lane, 0.85f + (float)g->map_idx * 0.22f, (int)cr->wp_idx, bx + 0.6f, by - 0.45f, 1);
+            spawn_creep(g, TD_CREEP_SHIELDER, cr->lane, 0.85f + (float)g->map_idx * 0.22f, (int)cr->wp_idx, bx - 0.6f, by + 0.45f, 1);
+        }
     }
 
     if (cr->hp <= 0.0f) {
+        /* Splitter Brood bursts into 3 fast Swarmers (only 2 if Cryo-chilled!) */
+        if (cr->kind == TD_CREEP_SPLITTER) {
+            uint32_t eid = cr->ent_id;
+            float sx = g->world.px[eid], sy = g->world.py[eid], sz = g->world.pz[eid];
+            uint8_t lane = cr->lane;
+            int wp = (int)cr->wp_idx;
+            float prog = cr->progress;
+            int cnt = (cr->slow_timer > 0.0f) ? 2 : 3;
+            float c_scale = 0.72f + (float)g->map_idx * 0.22f + (float)g->wave * 0.14f;
+            award_gold_kill(g, creep_idx, owner_idx, tower_idx);
+            spawn_fx(g, MK_MESH_RING, sx, sy, sz + 0.08f, 0.0f, 0.0f, 0.0f, 0.5f, 3.2f, 0.30f, td_rgba(145, 255, 65, 255));
+            for (int k = 0; k < cnt; ++k) {
+                float ang = (float)k * (6.2831853f / (float)cnt);
+                int cid = spawn_creep(g, TD_CREEP_SWARMER, lane, c_scale, wp,
+                                      sx + cosf(ang) * 0.48f, sy + sinf(ang) * 0.48f, 1);
+                if (cid >= 0) {
+                    g->creeps[cid].is_split_child = 1u;
+                    g->creeps[cid].progress = prog;
+                    g->creeps[cid].base_speed *= 1.15f;
+                }
+            }
+            return;
+        }
         award_gold_kill(g, creep_idx, owner_idx, tower_idx);
     }
 }
@@ -1118,18 +1345,33 @@ int td_trigger_emp(TdGame *g, int pidx) {
         dx = w->px[cr->ent_id] - hx;
         dy = w->py[cr->ent_id] - hy;
         if (dx * dx + dy * dy <= rad * rad) {
-            cr->stun_timer = fmaxf(cr->stun_timer, cr->kind == TD_CREEP_BOSS ? 1.1f : 2.3f);
-            cr->slow_timer = fmaxf(cr->slow_timer, 3.8f);
+            cr->stun_timer = fmaxf(cr->stun_timer, cr->kind == TD_CREEP_BOSS ? 1.0f : 2.2f);
+            cr->slow_timer = fmaxf(cr->slow_timer, 3.6f);
             cr->slow_factor = 0.50f;
-            damage_creep(g, i, 36.0f + (float)g->map_idx * 12.0f, 1, pidx, -1);
+            if (cr->kind == TD_CREEP_CLOAKED) cr->revealed_timer = fmaxf(cr->revealed_timer, 5.5f);
+            damage_creep(g, i, 32.0f + (float)g->map_idx * 10.0f, 1, pidx, -1);
+        }
+    }
+    /* Friendly EMP also reboots jammed towers in range! */
+    for (int t = 0; t < (int)TD_MAX_TOWERS; ++t) {
+        TdTower *tw = &g->towers[t];
+        float dx, dy;
+        if (!tw->active || tw->jammed_timer <= 0.0f) continue;
+        dx = tw->wx - hx;
+        dy = tw->wy - hy;
+        if (dx * dx + dy * dy <= rad * rad) {
+            tw->jammed_timer = 0.0f;
+            spawn_popup(g, tw->wx, tw->wy, tw->wz + 1.85f, "REBOOTED!", td_rgba(110, 248, 255, 255));
         }
     }
     return 1;
 }
 
 int td_call_next_wave_early(TdGame *g, int pidx) {
-    int bonus = 25;
+    int bonus;
+    char msg[32];
     if (!g || g->phase != TD_PHASE_PLAYING || g->wave_active) return 0;
+    bonus = td_early_wave_bonus(g);
     g->wave_prep_timer = 0.0f;
     g->wave_active = 1;
     build_wave_queue(g);
@@ -1139,8 +1381,9 @@ int td_call_next_wave_early(TdGame *g, int pidx) {
         g->players[p].total_gold += bonus;
     }
     if (pidx >= 0 && pidx < (int)TD_MAX_PLAYERS) {
+        snprintf(msg, sizeof(msg), "EARLY WAVE +$%d!", bonus);
         spawn_popup(g, g->world.px[pidx], g->world.py[pidx], g->world.pz[pidx] + 2.0f,
-                    "EARLY WAVE +$25!", td_rgba(255, 232, 92, 255));
+                    msg, td_rgba(255, 232, 92, 255));
     }
     g->wave_banner_timer = 2.4f;
     push_sound(g, TD_SND_WAVE_START);
@@ -1236,13 +1479,13 @@ void td_game_load_map(TdGame *g, int map_idx, int reset_gold) {
     g->wave = 0;
     g->wave_count = TD_WAVES_PER_MAP;
     g->wave_active = 0;
-    g->wave_prep_timer = 7.5f;
+    g->wave_prep_timer = 8.5f;
     g->wave_banner_timer = 0.0f;
     g->map_banner_timer = 3.6f;
     g->event_banner[0] = '\0';
     g->event_banner_timer = 0.0f;
-    g->core_max_hp = 20;
-    g->core_hp = 20;
+    g->core_max_hp = 15;
+    g->core_hp = 15;
     g->core_hit_flash = 0.0f;
     g->game_speed = 1.0f;
 
@@ -1250,8 +1493,12 @@ void td_game_load_map(TdGame *g, int map_idx, int reset_gold) {
 
     joined = td_joined_count(g);
     if (joined < 1) joined = 1;
-    start_gold = mi->start_gold - (joined - 1) * 30;
-    if (start_gold < 130) start_gold = 130;
+    {
+        /* Tight team budget: 1P=$145, 2P=$92ea, 3P=$75ea, 4P=$66ea on Map 1! */
+        int team_budget = (mi->start_gold * (100 + 28 * (joined - 1))) / 100;
+        start_gold = team_budget / joined;
+        if (start_gold < 70) start_gold = 70;
+    }
 
     /* Reserve entity slots 0..3 for the 4 Engineer heroes */
     for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
@@ -1332,7 +1579,7 @@ int td_game_init(TdGame *g, float aspect, uint32_t seed) {
                         aspect > 0.1f ? aspect : (16.0f / 9.0f));
     ab_roster_init(&g->roster);
     for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
-        init_player_state(&g->players[p], p == 0, 220);
+        init_player_state(&g->players[p], p == 0, 145);
         td_player_apply_roster(&g->players[p], &g->roster.entries[p], p);
     }
     g->roster.selected_count = 1;
@@ -1362,7 +1609,7 @@ void td_game_start_selected_campaign(TdGame *g, int start_map) {
     g->total_kills = 0;
     for (int p = 0; p < count; ++p) used[g->roster.selected[p]] = 1;
     for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
-        init_player_state(&g->players[p], p < count, 220);
+        init_player_state(&g->players[p], p < count, 145);
         if (p < count) {
             int ridx = g->roster.selected[p];
             td_player_apply_roster(&g->players[p], &g->roster.entries[ridx], ridx);
@@ -1410,7 +1657,7 @@ static void drop_in_player(TdGame *g, int ridx) {
     if (!ab_roster_is_selected(&g->roster, ridx) && g->roster.selected_count < AB_ROSTER_SIZE) {
         g->roster.selected[g->roster.selected_count++] = ridx;
     }
-    init_player_state(pl, 1, 160 + g->wave * 20);
+    init_player_state(pl, 1, 75 + g->wave * 10);
     td_player_apply_roster(pl, &g->roster.entries[ridx], ridx);
     find_hero_spawn(g, pidx, &hx, &hy);
     g->world.px[pidx] = hx;
@@ -1625,7 +1872,13 @@ static void step_players(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], floa
                 if (d2 < best_d2) { best_d2 = d2; pl->overclock_tower = t; }
             }
             if (pl->overclock_tower >= 0) {
-                g->towers[pl->overclock_tower].overclock_t = 0.25f;
+                TdTower *otw = &g->towers[pl->overclock_tower];
+                otw->overclock_t = 0.25f;
+                if (otw->jammed_timer > 0.0f) {
+                    otw->jammed_timer = 0.0f;
+                    spawn_popup(g, otw->wx, otw->wy, otw->wz + 1.9f,
+                                "REBOOTED!", td_rgba(120, 248, 255, 255));
+                }
             }
         }
 
@@ -1649,7 +1902,23 @@ static void step_players(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], floa
             else td_trigger_emp(g, p);
         }
 
-        /* Hero auto-carbine: shoots nearest creep within 5.4 tiles! */
+        /* Hero Stealth Scanner Aura: heroes reveal Cloaked Infiltrators within 5.5 tiles! */
+        for (int c = 0; c < (int)TD_MAX_CREEPS; ++c) {
+            TdCreep *cr = &g->creeps[c];
+            float dx, dy;
+            if (!cr->active || cr->kind != TD_CREEP_CLOAKED) continue;
+            dx = w->px[cr->ent_id] - w->px[p];
+            dy = w->py[cr->ent_id] - w->py[p];
+            if (dx * dx + dy * dy <= 5.5f * 5.5f) {
+                if (cr->revealed_timer <= 0.0f) {
+                    spawn_popup(g, w->px[cr->ent_id], w->py[cr->ent_id], w->pz[cr->ent_id] + 1.4f,
+                                "REVEALED!", td_rgba(92, 238, 255, 255));
+                }
+                cr->revealed_timer = fmaxf(cr->revealed_timer, 1.4f);
+            }
+        }
+
+        /* Hero auto-carbine: tactical physical support fire (pops Energy Shields & finishes leaks) */
         {
             int tgt = -1;
             float best_prog = -1.0f;
@@ -1671,13 +1940,13 @@ static void step_players(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], floa
                 mk_anim_set_aim(w, (uint32_t)p, aim);
                 if (!moving) w->yaw[p] = aim;
                 if (pl->fire_cd <= 0.0f && g->wave_active) {
-                    pl->fire_cd = 0.44f;
+                    pl->fire_cd = 0.50f;
                     pl->recoil_timer = 0.14f;
                     mk_anim_trigger(w, (uint32_t)p, MK_ANIM_FIRE_SNAP, 0.20f);
                     spawn_beam(g, w->px[p] + cosf(aim) * 0.45f, w->py[p] + sinf(aim) * 0.45f, w->pz[p] + 0.92f,
                                w->px[g->creeps[tgt].ent_id], w->py[g->creeps[tgt].ent_id],
                                w->pz[g->creeps[tgt].ent_id] + 0.55f, 0.09f, 0.10f, pl->ring_abgr);
-                    damage_creep(g, tgt, 12.0f + (float)g->map_idx * 2.5f, 0, p, -1);
+                    damage_creep(g, tgt, 9.5f + (float)g->map_idx * 1.8f, 0, p, -1);
                     push_sound(g, TD_SND_HERO_SHOT);
                 }
             } else {
@@ -1731,6 +2000,11 @@ static void step_towers(TdGame *g, float sim_dt) {
         float best_score = -1.0f;
 
         if (!tw->active) continue;
+        if (tw->jammed_timer > 0.0f) {
+            tw->jammed_timer = fmaxf(0.0f, tw->jammed_timer - sim_dt);
+            tw->recoil = fmaxf(0.0f, tw->recoil - sim_dt * 6.0f);
+            continue;
+        }
         tw->pulse_phase += sim_dt * (tw->overclock_t > 0.0f ? 6.5f : 3.2f);
         if (tw->recoil > 0.0f) tw->recoil = fmaxf(0.0f, tw->recoil - sim_dt * 6.0f);
         if (tw->fire_cd > 0.0f) tw->fire_cd -= sim_dt;
@@ -1740,19 +2014,28 @@ static void step_towers(TdGame *g, float sim_dt) {
         dmg = td_tower_damage(tw);
         interval = td_tower_fire_interval(tw);
 
-        /* Target selection: Sniper prefers highest-HP / Boss / Healer; others prefer furthest progress! */
+        /* Target selection: Sniper targets Boss/Disruptor/Healer; Cryo locks Blinkers & reveals Cloaked! */
         for (int c = 0; c < (int)TD_MAX_CREEPS; ++c) {
             TdCreep *cr = &g->creeps[c];
             float dx, dy, d2, sc;
+            int can_see;
             if (!cr->active) continue;
+            can_see = td_creep_is_targetable(cr, (int)tw->level) ||
+                      tw->kind == TD_TOWER_CRYO || tw->kind == TD_TOWER_FLAMER;
+            if (!can_see) continue;
             dx = w->px[cr->ent_id] - tw->wx;
             dy = w->py[cr->ent_id] - tw->wy;
             d2 = dx * dx + dy * dy;
             if (d2 > rng * rng) continue;
             if (tw->kind == TD_TOWER_SNIPER) {
-                sc = cr->hp * 0.01f + cr->progress + (cr->kind == TD_CREEP_HEALER ? 40.0f : 0.0f);
+                sc = (cr->hp + cr->shield) * 0.01f + cr->progress +
+                     (cr->kind == TD_CREEP_BOSS ? 65.0f : 0.0f) +
+                     (cr->kind == TD_CREEP_DISRUPTOR ? 55.0f : 0.0f) +
+                     (cr->kind == TD_CREEP_HEALER ? 50.0f : 0.0f);
             } else if (tw->kind == TD_TOWER_CRYO) {
-                sc = cr->progress + (cr->slow_timer < 0.4f ? 18.0f : 0.0f);
+                sc = cr->progress + (cr->slow_timer < 0.4f ? 18.0f : 0.0f) +
+                     (cr->kind == TD_CREEP_BLINKER ? 14.0f : 0.0f) +
+                     (cr->kind == TD_CREEP_CLOAKED && cr->revealed_timer <= 0.0f ? 22.0f : 0.0f);
             } else {
                 sc = cr->progress;
             }
@@ -1772,7 +2055,7 @@ static void step_towers(TdGame *g, float sim_dt) {
         tw->recoil  = 1.0f;
 
         if (tw->kind == TD_TOWER_TESLA) {
-            /* Instant Chain Lightning jumping across 3..5 creeps (armor-piercing!) */
+            /* Instant Chain Lightning jumping across 3..5 creeps (armor-piercing, resists shields!) */
             int max_hops = 2 + (int)tw->level;
             int hit_list[6];
             int hit_cnt = 0;
@@ -1791,13 +2074,13 @@ static void step_towers(TdGame *g, float sim_dt) {
                 lx = cx; ly = cy; lz = cz;
                 hop_dmg *= 0.80f;
 
-                /* Find nearest unhit creep within 3.6 tiles for next chain jump */
+                /* Find nearest unhit visible creep within 3.6 tiles for next chain jump */
                 cur = -1;
                 float best_d2 = 3.6f * 3.6f;
                 for (int nc = 0; nc < (int)TD_MAX_CREEPS; ++nc) {
                     int used = 0;
                     float ndx, ndy, nd2;
-                    if (!g->creeps[nc].active) continue;
+                    if (!g->creeps[nc].active || !td_creep_is_targetable(&g->creeps[nc], (int)tw->level)) continue;
                     for (int h = 0; h < hit_cnt; ++h) if (hit_list[h] == nc) { used = 1; break; }
                     if (used) continue;
                     ndx = w->px[g->creeps[nc].ent_id] - lx;
@@ -1807,7 +2090,7 @@ static void step_towers(TdGame *g, float sim_dt) {
                 }
             }
         } else if (tw->kind == TD_TOWER_SNIPER) {
-            /* Instant Railgun Beam with huge crit burst! */
+            /* Instant Railgun Beam with huge armor-piercing burst! */
             TdCreep *cr = &g->creeps[best_c];
             float cx = w->px[cr->ent_id], cy = w->py[cr->ent_id], cz = w->pz[cr->ent_id] + 0.60f;
             float mx = tw->wx + cosf(tw->yaw) * 0.75f;
@@ -1817,7 +2100,7 @@ static void step_towers(TdGame *g, float sim_dt) {
             spawn_fx(g, MK_MESH_SPHERE, cx, cy, cz, 0.0f, 0.0f, 0.4f, 0.55f, 0.08f, 0.18f, def->accent_abgr);
             damage_creep(g, best_c, dmg, 1, (int)tw->owner_idx, t);
         } else if (tw->kind == TD_TOWER_CRYO) {
-            /* Cryo Frost Pulse hitting & chilling all creeps in radius around primary target */
+            /* Cryo Frost Pulse: chills & locks Phase Blinkers, reveals Cloaked; Brute/Boss resist 50% slow */
             TdCreep *cr = &g->creeps[best_c];
             float cx = w->px[cr->ent_id], cy = w->py[cr->ent_id], cz = w->pz[cr->ent_id];
             float rad = def->splash_radius + (float)(tw->level - 1u) * 0.45f;
@@ -1832,9 +2115,16 @@ static void step_towers(TdGame *g, float sim_dt) {
                 dx = w->px[g->creeps[c].ent_id] - cx;
                 dy = w->py[g->creeps[c].ent_id] - cy;
                 if (dx * dx + dy * dy <= rad * rad) {
+                    float eff_slow = slow_f;
+                    if (g->creeps[c].kind == TD_CREEP_BRUTE || g->creeps[c].kind == TD_CREEP_BOSS) {
+                        eff_slow = 1.0f - (1.0f - slow_f) * 0.50f;
+                    }
+                    if (g->creeps[c].kind == TD_CREEP_CLOAKED) {
+                        g->creeps[c].revealed_timer = fmaxf(g->creeps[c].revealed_timer, 4.5f);
+                    }
                     g->creeps[c].slow_timer = fmaxf(g->creeps[c].slow_timer, slow_d);
-                    if (g->creeps[c].slow_factor <= 0.01f || slow_f < g->creeps[c].slow_factor) {
-                        g->creeps[c].slow_factor = slow_f;
+                    if (g->creeps[c].slow_factor <= 0.01f || eff_slow < g->creeps[c].slow_factor) {
+                        g->creeps[c].slow_factor = eff_slow;
                     }
                     damage_creep(g, c, dmg, 1, (int)tw->owner_idx, t);
                 }
@@ -1899,8 +2189,11 @@ static void step_projectiles_and_pools(TdGame *g, float sim_dt) {
                     cdx = w->px[g->creeps[c].ent_id] - ix;
                     cdy = w->py[g->creeps[c].ent_id] - iy;
                     if (cdx * cdx + cdy * cdy <= pr->splash_radius * pr->splash_radius) {
-                        g->creeps[c].burn_timer = fmaxf(g->creeps[c].burn_timer, 2.8f);
-                        g->creeps[c].burn_dps = fmaxf(g->creeps[c].burn_dps, 9.0f * (float)pr->tower_level);
+                        if (g->creeps[c].kind == TD_CREEP_CLOAKED) {
+                            g->creeps[c].revealed_timer = fmaxf(g->creeps[c].revealed_timer, 4.5f);
+                        }
+                        g->creeps[c].burn_timer = fmaxf(g->creeps[c].burn_timer, 3.0f);
+                        g->creeps[c].burn_dps = fmaxf(g->creeps[c].burn_dps, 9.5f * (float)pr->tower_level);
                         g->creeps[c].burn_owner = pr->owner_idx;
                         damage_creep(g, c, pr->damage, 1, (int)pr->owner_idx, pr->tower_idx);
                     }
@@ -1931,7 +2224,7 @@ static void step_projectiles_and_pools(TdGame *g, float sim_dt) {
         }
     }
 
-    /* Burning napalm ground pools */
+    /* Burning napalm ground pools (ignite & reveal Cloaked units!) */
     for (uint32_t i = 0u; i < TD_MAX_POOLS; ++i) {
         TdPool *pl = &g->pools[i];
         if (!pl->active) continue;
@@ -1945,6 +2238,10 @@ static void step_projectiles_and_pools(TdGame *g, float sim_dt) {
                 dx = w->px[g->creeps[c].ent_id] - pl->x;
                 dy = w->py[g->creeps[c].ent_id] - pl->y;
                 if (dx * dx + dy * dy <= pl->radius * pl->radius) {
+                    if (g->creeps[c].kind == TD_CREEP_CLOAKED) {
+                        g->creeps[c].revealed_timer = fmaxf(g->creeps[c].revealed_timer, 3.0f);
+                    }
+                    g->creeps[c].burn_timer = fmaxf(g->creeps[c].burn_timer, 1.4f);
                     damage_creep(g, c, pl->dps * 0.30f, 1, (int)pl->owner_idx, -1);
                 }
             }
@@ -1995,24 +2292,42 @@ static void step_creeps_and_waves(TdGame *g, float sim_dt) {
             if (!cr->active) continue;
         }
 
-        /* Healer pulse */
-        if (cr->kind == TD_CREEP_HEALER) {
-            cr->heal_cd -= sim_dt;
-            if (cr->heal_cd <= 0.0f) {
-                cr->heal_cd = 2.8f;
+        /* Revealed timer & Energy Shield regeneration (after 3.2s out of shield fire) */
+        if (cr->revealed_timer > 0.0f) cr->revealed_timer = fmaxf(0.0f, cr->revealed_timer - sim_dt);
+        if (cr->max_shield > 0.0f && cr->shield < cr->max_shield) {
+            if (cr->shield_regen_cd > 0.0f) {
+                cr->shield_regen_cd = fmaxf(0.0f, cr->shield_regen_cd - sim_dt);
+            } else {
+                cr->shield = fminf(cr->max_shield, cr->shield + cr->max_shield * 0.12f * sim_dt);
+            }
+        }
+
+        /* Special creep abilities: Healer pulse, Disruptor jammer pulse, Blinker cooldown */
+        if (cr->kind == TD_CREEP_HEALER && cr->stun_timer <= 0.0f) {
+            cr->ability_cd -= sim_dt;
+            if (cr->ability_cd <= 0.0f) {
+                cr->ability_cd = 2.6f;
                 spawn_fx(g, MK_MESH_RING, w->px[eid], w->py[eid], w->pz[eid] + 0.08f,
-                         0.0f, 0.0f, 0.0f, 0.5f, 6.2f, 0.36f, td_rgba(92, 255, 205, 255));
+                         0.0f, 0.0f, 0.0f, 0.5f, 6.8f, 0.36f, td_rgba(92, 255, 205, 255));
                 for (int j = 0; j < (int)TD_MAX_CREEPS; ++j) {
                     float hdx, hdy;
                     if (!g->creeps[j].active) continue;
                     hdx = w->px[g->creeps[j].ent_id] - w->px[eid];
                     hdy = w->py[g->creeps[j].ent_id] - w->py[eid];
-                    if (hdx * hdx + hdy * hdy <= 3.4f * 3.4f) {
-                        g->creeps[j].hp = fminf(g->creeps[j].max_hp, g->creeps[j].hp + g->creeps[j].max_hp * 0.14f);
+                    if (hdx * hdx + hdy * hdy <= 3.6f * 3.6f) {
+                        g->creeps[j].hp = fminf(g->creeps[j].max_hp, g->creeps[j].hp + g->creeps[j].max_hp * 0.16f);
                         w->hp[g->creeps[j].ent_id] = g->creeps[j].hp;
                     }
                 }
             }
+        } else if (cr->kind == TD_CREEP_DISRUPTOR && cr->stun_timer <= 0.0f) {
+            cr->ability_cd -= sim_dt;
+            if (cr->ability_cd <= 0.0f) {
+                cr->ability_cd = 5.0f;
+                trigger_tower_jam_pulse(g, w->px[eid], w->py[eid], w->pz[eid], 4.0f, 2.6f);
+            }
+        } else if (cr->kind == TD_CREEP_BLINKER && cr->ability_cd > 0.0f) {
+            cr->ability_cd = fmaxf(0.0f, cr->ability_cd - sim_dt);
         }
 
         /* Status timers & visual tint */
@@ -2027,6 +2342,10 @@ static void step_creeps_and_waves(TdGame *g, float sim_dt) {
             g->entity_tints[eid] = td_rgba(255, 138, 48, 255);
         } else if (cr->slow_timer > 0.0f) {
             g->entity_tints[eid] = td_rgba(116, 222, 255, 255);
+        } else if (cr->kind == TD_CREEP_CLOAKED) {
+            g->entity_tints[eid] = (cr->revealed_timer > 0.0f)
+                                   ? td_rgba(92, 238, 255, 255)
+                                   : td_rgba(24, 42, 54, 255);
         } else {
             g->entity_tints[eid] = cr->base_tint;
         }
@@ -2084,14 +2403,25 @@ static void step_creeps_and_waves(TdGame *g, float sim_dt) {
 
     g->creeps_alive = alive;
 
-    /* Wave completion check */
+    /* Wave completion: tight co-op split bonus + 5% Savings Interest (capped at $25)! */
     if (g->wave_active && g->spawn_head >= g->spawn_tail && alive == 0) {
-        int wave_bonus = 45 + g->wave * 14;
+        int joined = td_joined_count(g);
+        int wave_pool = 30 + g->wave * 10;
+        int base_bonus = wave_pool / joined;
+        if (base_bonus < 12) base_bonus = 12;
         g->wave_active = 0;
         for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
+            int interest, gain;
+            char msg[32];
             if (!g->players[p].joined) continue;
-            g->players[p].gold += wave_bonus;
-            g->players[p].total_gold += wave_bonus;
+            interest = (g->players[p].gold * 5) / 100;
+            if (interest > 25) interest = 25;
+            gain = base_bonus + interest;
+            g->players[p].gold += gain;
+            g->players[p].total_gold += gain;
+            if (interest > 0) snprintf(msg, sizeof(msg), "+$%d (+$%d INT)", base_bonus, interest);
+            else snprintf(msg, sizeof(msg), "+$%d CLEAR", base_bonus);
+            spawn_popup(g, w->px[p], w->py[p], w->pz[p] + 2.0f, msg, td_rgba(120, 255, 170, 255));
         }
         if (!g->endless_mode && g->wave + 1 >= g->wave_count) {
             push_sound(g, TD_SND_MAP_CLEAR);
@@ -2103,10 +2433,13 @@ static void step_creeps_and_waves(TdGame *g, float sim_dt) {
                 g->phase_timer = 3.2f;
             }
         } else {
+            char banner[80];
             g->wave++;
-            g->wave_prep_timer = 7.0f;
+            g->wave_prep_timer = 8.5f;
             push_sound(g, TD_SND_WAVE_CLEAR);
-            set_event_banner(g, "WAVE CLEARED! PRESS Y / WAVE TO SEND EARLY (+$25)", 2.8f, td_rgba(115, 255, 165, 255));
+            snprintf(banner, sizeof(banner), "CLEARED! %s",
+                     td_wave_preview_text(g, g->wave));
+            set_event_banner(g, banner, 3.6f, td_rgba(115, 255, 165, 255));
         }
     }
 }
@@ -2206,15 +2539,19 @@ static void push_tower_3d(TdGame *g, const TdTower *tw) {
     float lvl_sc = 0.90f + (float)(tw->level - 1u) * 0.10f;
     uint32_t owner_col = g->players[tw->owner_idx].ring_abgr;
 
-    /* Owner ground ring + overclock boost ring */
+    /* Owner ground ring + overclock boost ring + jammed hazard ring */
     push_ov(g, x, y, z + 0.02f, 0.92f, 0.0f, MK_MESH_RING, owner_col);
-    if (tw->overclock_t > 0.0f) {
+    if (tw->jammed_timer > 0.0f) {
+        float pulse = 1.22f + 0.18f * sinf(g->sim_time * 16.0f);
+        push_ov(g, x, y, z + 0.06f, pulse, 0.0f, MK_MESH_RING, td_rgba(255, 118, 36, 255));
+    } else if (tw->overclock_t > 0.0f) {
         float pulse = 1.24f + 0.14f * sinf(g->sim_time * 12.0f);
         push_ov(g, x, y, z + 0.04f, pulse, 0.0f, MK_MESH_RING, td_rgba(120, 248, 255, 255));
     }
 
-    /* Core turret base + distinct per-type weapon crown */
-    push_ov(g, x, y, z, lvl_sc, yaw, MK_MESH_TURRET, def->tint_abgr);
+    /* Core turret base + distinct per-type weapon crown (dimmed hazard tint while jammed) */
+    push_ov(g, x, y, z, lvl_sc, yaw, MK_MESH_TURRET,
+            tw->jammed_timer > 0.0f ? td_rgba(125, 68, 36, 255) : def->tint_abgr);
 
     if (tw->kind == TD_TOWER_GATLING) {
         float s = 0.13f;
@@ -2250,6 +2587,7 @@ static void push_tower_3d(TdGame *g, const TdTower *tw) {
 
 void td_game_build_overlays(TdGame *g) {
     MK_World *w = &g->world;
+    int joined_cnt = td_joined_count(g);
     g->overlay_count = 0u;
 
     /* 1. Reactor Core landmark + Alien Breach Portals */
@@ -2308,12 +2646,12 @@ void td_game_build_overlays(TdGame *g) {
                         : td_tower_def(pl->selected_tower)->range;
             float pulse = 1.08f + 0.10f * sinf(g->sim_time * 8.0f + (float)p);
             push_ov(g, px, py, pz + 0.05f, pulse, 0.0f, MK_MESH_RING, pl->ring_abgr);
-            /* Crisp 20-dot glowing range perimeter (stays razor-thin at any tower range!) */
+            /* Crisp glowing range perimeter (compact dot count in 3-4P to leave overlay headroom) */
             {
                 uint32_t rcol = pl->hover_tower_idx >= 0
                                 ? td_rgba(255, 224, 92, 255)
                                 : td_tower_def(pl->selected_tower)->accent_abgr;
-                const int dots = 20;
+                const int dots = (joined_cnt >= 3) ? 14 : 20;
                 for (int k = 0; k < dots; ++k) {
                     float a = (float)k * (6.2831853f / (float)dots) + g->sim_time * 0.45f;
                     float rx = px + cosf(a) * rng;
@@ -2325,11 +2663,37 @@ void td_game_build_overlays(TdGame *g) {
         }
     }
 
-    /* 6. Boss halo & Healer aura */
-    if (g->boss_creep_idx >= 0 && g->creeps[g->boss_creep_idx].active) {
-        uint32_t eid = g->creeps[g->boss_creep_idx].ent_id;
-        push_ov(g, w->px[eid], w->py[eid], w->pz[eid] + 0.03f, 2.35f + 0.18f * sinf(g->sim_time * 5.0f),
-                0.0f, MK_MESH_RING, td_rgba(245, 72, 238, 255));
+    /* 6. Distinct tactical auras for Boss, Shielders, Disruptors, Splitters, Blinkers, Cloaked, Healers */
+    for (int i = 0; i < (int)TD_MAX_CREEPS; ++i) {
+        const TdCreep *cr = &g->creeps[i];
+        uint32_t eid;
+        float cx, cy, cz;
+        if (!cr->active) continue;
+        eid = cr->ent_id;
+        cx = w->px[eid]; cy = w->py[eid]; cz = w->pz[eid];
+        if (cr->kind == TD_CREEP_BOSS) {
+            push_ov(g, cx, cy, cz + 0.03f, 2.35f + 0.18f * sinf(g->sim_time * 5.0f),
+                    0.0f, MK_MESH_RING, td_rgba(245, 72, 238, 255));
+            if (cr->shield > 0.0f) {
+                push_ov(g, cx, cy, cz + 0.85f, 2.15f, g->sim_time * 2.0f,
+                        MK_MESH_RING, td_rgba(72, 238, 255, 255));
+            }
+        } else if (cr->shield > 0.0f) {
+            push_ov(g, cx, cy, cz + 0.55f, 1.15f + 0.06f * sinf(g->sim_time * 7.0f + (float)i),
+                    0.0f, MK_MESH_RING, td_rgba(72, 238, 255, 255));
+        } else if (cr->kind == TD_CREEP_DISRUPTOR) {
+            push_ov(g, cx, cy, cz + 0.05f, 1.25f + 0.12f * sinf(g->sim_time * 9.0f + (float)i),
+                    0.0f, MK_MESH_RING, td_rgba(255, 128, 32, 255));
+        } else if (cr->kind == TD_CREEP_SPLITTER) {
+            push_ov(g, cx, cy, cz + 0.04f, 1.05f, 0.0f, MK_MESH_RING, td_rgba(148, 245, 78, 255));
+        } else if (cr->kind == TD_CREEP_BLINKER) {
+            push_ov(g, cx, cy, cz + 0.04f, 0.96f + 0.08f * sinf(g->sim_time * 10.0f),
+                    0.0f, MK_MESH_RING, td_rgba(192, 112, 255, 255));
+        } else if (cr->kind == TD_CREEP_CLOAKED && cr->revealed_timer > 0.0f) {
+            push_ov(g, cx, cy, cz + 0.05f, 1.05f, 0.0f, MK_MESH_RING, td_rgba(92, 238, 255, 255));
+        } else if (cr->kind == TD_CREEP_HEALER) {
+            push_ov(g, cx, cy, cz + 0.04f, 1.08f, 0.0f, MK_MESH_RING, td_rgba(88, 248, 198, 255));
+        }
     }
 
     /* 7. Ground napalm pools */
@@ -2610,6 +2974,7 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
  * ============================================================================ */
 
 void td_game_setup_demo_scene(TdGame *g, int scene_kind) {
+    static const int demo_sel[TD_MAX_PLAYERS] = { 0, 2, 3, 4 };
     int map = (scene_kind <= 1) ? 0 : (scene_kind - 1);
     if (map >= (int)TD_MAP_COUNT) map = (int)TD_MAP_COUNT - 1;
 
@@ -2622,7 +2987,10 @@ void td_game_setup_demo_scene(TdGame *g, int scene_kind) {
 
     /* Give showcase gold and build a balanced mix of all 6 tower types on open pads */
     for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
-        if (g->players[p].joined) g->players[p].gold = 2500;
+        if (g->players[p].joined) {
+            g->players[p].gold = 2500;
+            g->players[p].selected_tower = demo_sel[p];
+        }
     }
     {
         int built = 0;
@@ -2645,13 +3013,20 @@ void td_game_setup_demo_scene(TdGame *g, int scene_kind) {
             }
         }
     }
+    /* Set realistic mid-match per-player gold so HUD affordability badges look authentic */
+    for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
+        if (g->players[p].joined) g->players[p].gold = 95 + p * 35;
+    }
 
-    /* Launch an action wave & advance ~5 seconds so creeps march through active tower fire! */
-    g->wave = (scene_kind == 6) ? (TD_WAVES_PER_MAP - 1) : 3;
+    /* Launch an action wave showcasing new archetypes (Shielder, Splitter, Disruptor, Boss) */
+    g->wave = (scene_kind == 6) ? (TD_WAVES_PER_MAP - 1) : (scene_kind == 1 ? 4 : 5);
     td_call_next_wave_early(g, 0);
-    g->map_banner_timer = (scene_kind == 1) ? 1.8f : 0.0f;
+    g->map_banner_timer = 0.0f;
     g->wave_banner_timer = 0.0f;
-    for (int f = 0; f < 340; ++f) {
-        td_game_step(g, NULL, 1.0f / 60.0f);
+    {
+        int frames = (scene_kind == 6) ? 520 : 340;
+        for (int f = 0; f < frames; ++f) {
+            td_game_step(g, NULL, 1.0f / 60.0f);
+        }
     }
 }

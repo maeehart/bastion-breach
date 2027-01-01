@@ -39,7 +39,8 @@ static int test_all_six_maps_geometry_and_pads(void) {
         }
         CHECK(pads >= 18, "each map must provide plenty of elevated build pads");
         CHECK(paths >= 45, "each map must have a rich multi-bend path");
-        CHECK(g.core_hp == 20 && g.core_max_hp == 20, "fresh core HP = 20");
+        CHECK(g.core_hp == 15 && g.core_max_hp == 15, "fresh core HP = 15");
+        CHECK(g.wave_count == TD_WAVES_PER_MAP && g.wave_count == 8, "8 campaign waves per map");
     }
 
     td_game_destroy(&g);
@@ -47,18 +48,23 @@ static int test_all_six_maps_geometry_and_pads(void) {
 }
 
 static int test_build_upgrade_sell_and_coop_economy(void) {
-    TdGame g;
+    TdGame g, g_solo;
     int tx = -1, ty = -1, tx2 = -1, ty2 = -1;
     int gold0, tw_idx, cost_mk2, sell_val;
 
+    CHECK(td_game_init(&g_solo, 16.0f / 9.0f, 0x2221u), "solo init failed");
+    td_game_start_campaign(&g_solo, 1, 0);
     CHECK(td_game_init(&g, 16.0f / 9.0f, 0x2222u), "init failed");
     td_game_start_campaign(&g, 4, 0);
     CHECK(td_joined_count(&g) == 4, "4P co-op must join all 4 builders");
+    /* Tight co-op budget splitting: each 4P player starts with less than solo, but enough to build */
+    CHECK(g.players[0].gold < g_solo.players[0].gold, "4P starting gold per player must be tighter than solo");
     for (int p = 0; p < 4; ++p) {
-        CHECK(g.players[p].gold >= 130, "each co-op builder starts with build gold");
+        CHECK(g.players[p].gold >= 70, "each co-op builder can afford at least a starter tower");
         CHECK((g.world.flags[p] & (MK_ENT_ACTIVE | MK_ENT_ALIVE)) == (MK_ENT_ACTIVE | MK_ENT_ALIVE),
               "all 4 co-op heroes active & alive");
     }
+    td_game_destroy(&g_solo);
 
     CHECK(find_open_pad(&g, &tx, &ty), "open pad 1");
     gold0 = g.players[0].gold;
@@ -71,25 +77,79 @@ static int test_build_upgrade_sell_and_coop_economy(void) {
     CHECK(!td_try_build_tower(&g, 1, tx, ty, TD_TOWER_CANNON), "occupied pad rejected");
 
     /* Co-op teammate P2 builds independently on another pad */
+    g.players[1].gold = 200;
     CHECK(find_open_pad(&g, &tx2, &ty2), "open pad 2");
     CHECK(td_try_build_tower(&g, 1, tx2, ty2, TD_TOWER_CRYO), "P2 builds cryo simultaneously");
 
     /* Upgrade P1's tower MK1 -> MK2 -> MK3 */
     g.players[0].gold = 600;
     cost_mk2 = td_tower_upgrade_cost(&g.towers[tw_idx]);
-    CHECK(cost_mk2 > 0, "valid MK2 cost");
+    CHECK(cost_mk2 > td_tower_def(TD_TOWER_GATLING)->cost, "MK2 upgrade costs > base tower");
     CHECK(td_try_upgrade_tower(&g, 0, tw_idx), "upgrade to MK2");
     CHECK(g.towers[tw_idx].level == 2u, "tower is MK2");
     CHECK(td_try_upgrade_tower(&g, 0, tw_idx), "upgrade to MK3");
     CHECK(g.towers[tw_idx].level == 3u, "tower is MK3");
     CHECK(!td_try_upgrade_tower(&g, 0, tw_idx), "cannot upgrade past MK3");
 
-    /* Sell returns 75% and clears pad */
+    /* Sell returns 65% and clears pad */
     sell_val = td_tower_sell_value(&g.towers[tw_idx]);
+    CHECK(sell_val == (g.towers[tw_idx].invested_gold * 65) / 100, "65% sell refund");
     gold0 = g.players[0].gold;
     CHECK(td_try_sell_tower(&g, 0, tw_idx), "sell tower");
-    CHECK(g.players[0].gold == gold0 + sell_val, "exact 75% sell refund");
+    CHECK(g.players[0].gold == gold0 + sell_val, "exact 65% sell refund applied");
     CHECK(g.cell_tower[(uint32_t)ty * TD_MAP_W + (uint32_t)tx] == -1, "pad freed on sell");
+
+    td_game_destroy(&g);
+    return 0;
+}
+
+static int test_separate_per_player_build_selection(void) {
+    TdGame g;
+    TdPlayerInput in[TD_MAX_PLAYERS];
+
+    CHECK(td_game_init(&g, 16.0f / 9.0f, 0x2999u), "init failed");
+    td_game_start_campaign(&g, 4, 0);
+    memset(in, 0, sizeof(in));
+
+    /* All 4 players cycle/select completely independently in the same frame */
+    in[0].direct_tower_sel = TD_TOWER_GATLING + 1;
+    in[1].tower_next_pressed = 1; /* 0 -> 1 (Cannon) */
+    in[2].tower_prev_pressed = 1; /* 0 -> 5 (Flamer) */
+    in[3].direct_tower_sel = TD_TOWER_SNIPER + 1;
+    td_game_step(&g, in, 1.0f / 60.0f);
+
+    CHECK(g.players[0].selected_tower == TD_TOWER_GATLING, "P1 kept Gatling");
+    CHECK(g.players[1].selected_tower == TD_TOWER_CANNON,  "P2 independently moved to Cannon");
+    CHECK(g.players[2].selected_tower == TD_TOWER_FLAMER,  "P3 independently wrapped to Flamer");
+    CHECK(g.players[3].selected_tower == TD_TOWER_SNIPER,  "P4 independently selected Sniper");
+
+    /* P2 cycling again must not touch P1, P3, or P4 */
+    memset(in, 0, sizeof(in));
+    in[1].tower_next_pressed = 1; /* 1 -> 2 (Cryo) */
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.players[0].selected_tower == TD_TOWER_GATLING, "P1 unaffected by P2");
+    CHECK(g.players[1].selected_tower == TD_TOWER_CRYO,    "P2 moved to Cryo");
+    CHECK(g.players[2].selected_tower == TD_TOWER_FLAMER,  "P3 unaffected by P2");
+    CHECK(g.players[3].selected_tower == TD_TOWER_SNIPER,  "P4 unaffected by P2");
+
+    /* Each player's build_pressed builds THAT player's chosen tower type */
+    for (int p = 0; p < 4; ++p) {
+        int ptx = -1, pty = -1;
+        g.players[p].gold = 500;
+        CHECK(find_open_pad(&g, &ptx, &pty), "open pad for player build");
+        g.world.px[p] = (float)ptx + 0.5f;
+        g.world.py[p] = (float)pty + 0.5f;
+        memset(in, 0, sizeof(in));
+        in[p].build_pressed = 1;
+        td_game_step(&g, in, 1.0f / 60.0f);
+        {
+            int twi = g.cell_tower[(uint32_t)pty * TD_MAP_W + (uint32_t)ptx];
+            CHECK(twi >= 0, "player built on hovered pad");
+            CHECK((int)g.towers[twi].kind == g.players[p].selected_tower,
+                  "built tower must match THAT player's separate selected_tower");
+            CHECK((int)g.towers[twi].owner_idx == p, "tower owner matches builder");
+        }
+    }
 
     td_game_destroy(&g);
     return 0;
@@ -121,19 +181,23 @@ static int test_tower_combat_overclock_emp_and_wave_clear(void) {
     }
     CHECK(built >= 6, "built all 6 tower archetypes");
 
-    /* Stand P1 next to tower 0 -> overclock boosts fire rate! */
+    /* Stand P1 next to tower 0 -> overclock boosts fire rate & cures jam! */
+    g.towers[0].jammed_timer = 2.0f;
     g.world.px[0] = g.towers[0].wx;
     g.world.py[0] = g.towers[0].wy;
     td_game_step(&g, in, 1.0f / 60.0f);
     CHECK(g.players[0].overclock_tower >= 0 && g.towers[g.players[0].overclock_tower].overclock_t > 0.0f,
           "Engineer hero must overclock adjacent tower");
+    CHECK(g.towers[0].jammed_timer == 0.0f, "Engineer overclock immediately reboots jammed tower");
 
-    /* Call wave 1 early (+$25 bonus) and verify towers wipe the entire wave cleanly */
+    /* Call wave 1 early (risk-scaled bonus) and verify towers wipe wave + pay 5% interest */
     {
         int g0 = g.players[0].gold, g1 = g.players[1].gold;
+        int bonus = td_early_wave_bonus(&g);
         int p2_total0 = g.players[1].total_gold;
+        CHECK(bonus >= 10, "early wave bonus positive during prep");
         CHECK(td_call_next_wave_early(&g, 0), "call wave early");
-        CHECK(g.players[0].gold == g0 + 25 && g.players[1].gold == g1 + 25,
+        CHECK(g.players[0].gold == g0 + bonus && g.players[1].gold == g1 + bonus,
               "early wave bonus awarded to all co-op players");
 
         /* Trigger hero EMP on cooldown */
@@ -148,8 +212,105 @@ static int test_tower_combat_overclock_emp_and_wave_clear(void) {
         }
         CHECK(!g.wave_active && g.wave == 1, "defense array must clear wave 1 and advance to wave 2");
         CHECK(g.total_kills >= 10, "kills counted");
-        CHECK(g.core_hp == 20, "fortified defense kept core intact");
-        CHECK(g.players[1].total_gold >= p2_total0 + 100, "co-op gold sharing rewarded P2");
+        CHECK(g.core_hp == 15, "fortified defense kept core intact");
+        CHECK(g.players[1].total_gold > p2_total0, "co-op gold sharing + interest rewarded P2");
+    }
+
+    td_game_destroy(&g);
+    return 0;
+}
+
+static int test_new_enemy_archetypes_and_wave_intel(void) {
+    TdGame g;
+    TdPlayerInput in[TD_MAX_PLAYERS];
+
+    CHECK(td_game_init(&g, 16.0f / 9.0f, 0x5555u), "init failed");
+    td_game_start_campaign(&g, 1, 0);
+    memset(in, 0, sizeof(in));
+
+    /* Every campaign wave (1..8) and Endless wave (9+) provides readable Wave Intel */
+    for (int w = 0; w <= TD_WAVES_PER_MAP; ++w) {
+        const char *intel = td_wave_preview_text(&g, w);
+        CHECK(intel && strlen(intel) >= 8u, "non-empty wave intel text");
+    }
+
+    /* Stealth targeting rules: unrevealed Cloaked evades MK1/MK2, caught by MK3 or when revealed */
+    {
+        TdCreep cloaked;
+        memset(&cloaked, 0, sizeof(cloaked));
+        cloaked.active = 1u;
+        cloaked.kind = TD_CREEP_CLOAKED;
+        cloaked.revealed_timer = 0.0f;
+        CHECK(!td_creep_is_targetable(&cloaked, 1), "unrevealed cloaked evades MK1");
+        CHECK(!td_creep_is_targetable(&cloaked, 2), "unrevealed cloaked evades MK2");
+        CHECK(td_creep_is_targetable(&cloaked, 3),  "MK3 sensors detect cloaked");
+        cloaked.revealed_timer = 1.5f;
+        CHECK(td_creep_is_targetable(&cloaked, 1),  "revealed cloaked targetable by MK1");
+    }
+
+    /* Verify Wave 3 deploys Shielders + Blinkers, and Wave 7 deploys Combined-Arms Blitz */
+    g.wave = 2;
+    g.players[0].gold = 0;
+    td_call_next_wave_early(&g, 0);
+    {
+        int saw_shield = 0, saw_blinker = 0;
+        for (uint32_t i = g.spawn_head; i < g.spawn_tail; ++i) {
+            if (g.spawn_q[i].kind == TD_CREEP_SHIELDER) saw_shield = 1;
+            if (g.spawn_q[i].kind == TD_CREEP_BLINKER)  saw_blinker = 1;
+        }
+        CHECK(saw_shield && saw_blinker, "Wave 3 must deploy Shielders and Blinkers");
+    }
+
+    td_game_load_map(&g, 0, 1);
+    g.wave = 6;
+    g.players[0].gold = 0;
+    td_call_next_wave_early(&g, 0);
+    {
+        int saw_brute = 0, saw_disruptor = 0, saw_cloaked = 0, saw_splitter = 0, saw_healer = 0;
+        for (uint32_t i = g.spawn_head; i < g.spawn_tail; ++i) {
+            if (g.spawn_q[i].kind == TD_CREEP_BRUTE)     saw_brute = 1;
+            if (g.spawn_q[i].kind == TD_CREEP_DISRUPTOR) saw_disruptor = 1;
+            if (g.spawn_q[i].kind == TD_CREEP_CLOAKED)   saw_cloaked = 1;
+            if (g.spawn_q[i].kind == TD_CREEP_SPLITTER)  saw_splitter = 1;
+            if (g.spawn_q[i].kind == TD_CREEP_HEALER)    saw_healer = 1;
+        }
+        CHECK(saw_brute && saw_disruptor && saw_cloaked && saw_splitter && saw_healer,
+              "Wave 7 must deploy Brutes, Disruptors, Cloaked, Splitters, and Healers");
+    }
+
+    /* Verify Disruptor jams an adjacent tower and EMP reboots it */
+    {
+        int ptx = -1, pty = -1, twi;
+        g.players[0].gold = 500;
+        CHECK(find_open_pad(&g, &ptx, &pty), "pad for jam test");
+        CHECK(td_try_build_tower(&g, 0, ptx, pty, TD_TOWER_GATLING), "build tower for jam test");
+        twi = g.cell_tower[(uint32_t)pty * TD_MAP_W + (uint32_t)ptx];
+        /* Move Hero away from tower so Overclock doesn't shield it from jam */
+        g.world.px[0] = 2.0f; g.world.py[0] = 2.0f;
+        /* Step until a Disruptor is active, then place it right by the tower with ready pulse */
+        for (int f = 0; f < 400; ++f) {
+            int found = 0;
+            td_game_step(&g, in, 1.0f / 60.0f);
+            for (int c = 0; c < (int)TD_MAX_CREEPS; ++c) {
+                if (g.creeps[c].active && g.creeps[c].kind == TD_CREEP_DISRUPTOR) {
+                    uint32_t eid = g.creeps[c].ent_id;
+                    g.world.px[eid] = g.towers[twi].wx + 0.8f;
+                    g.world.py[eid] = g.towers[twi].wy;
+                    g.creeps[c].ability_cd = 0.01f;
+                    found = 1;
+                    break;
+                }
+            }
+            if (found) break;
+        }
+        td_game_step(&g, in, 1.0f / 30.0f);
+        CHECK(g.towers[twi].jammed_timer > 0.0f, "Disruptor pulse must jam nearby undefended tower");
+        /* Move Hero within EMP range and trigger EMP to reboot jammed tower */
+        g.world.px[0] = g.towers[twi].wx + 3.5f;
+        g.world.py[0] = g.towers[twi].wy;
+        g.players[0].emp_cd = 0.0f;
+        CHECK(td_trigger_emp(&g, 0), "EMP fires to reboot tower");
+        CHECK(g.towers[twi].jammed_timer == 0.0f, "EMP reboots jammed towers in radius");
     }
 
     td_game_destroy(&g);
@@ -198,8 +359,10 @@ static int test_core_breach_defeat_and_touch_tap(void) {
 int main(void) {
     if (test_all_six_maps_geometry_and_pads() != 0) return 1;
     if (test_build_upgrade_sell_and_coop_economy() != 0) return 1;
+    if (test_separate_per_player_build_selection() != 0) return 1;
     if (test_tower_combat_overclock_emp_and_wave_clear() != 0) return 1;
+    if (test_new_enemy_archetypes_and_wave_intel() != 0) return 1;
     if (test_core_breach_defeat_and_touch_tap() != 0) return 1;
-    printf("ALL BASTION BREACH TOWER DEFENSE TESTS PASSED (6 maps/lanes/pads, 4P co-op build/upgrade/sell economy, 6 towers + overclock + EMP + wave clear, touch tap-to-build/upgrade, core breach defeat)\n");
+    printf("ALL BASTION BREACH v1.1 TESTS PASSED (6 maps/8 waves, tight 4P economy + 65%% sell, separate 4P build selection, 12 enemy archetypes + stealth/jam/EMP, overclock + wave clear + interest, touch tap & defeat)\n");
     return 0;
 }
