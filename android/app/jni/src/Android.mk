@@ -5,15 +5,14 @@ LOCAL_MODULE := main
 
 SDL_PATH := ../SDL
 GAME_ROOT := $(LOCAL_PATH)/../../../..
-ENGINE_ROOT := $(GAME_ROOT)/../iso-engine
+ENGINE_ROOT := $(if $(wildcard $(GAME_ROOT)/../monokernel-iso/core/monokernel.c),$(GAME_ROOT)/../monokernel-iso,$(GAME_ROOT)/../iso-engine)
 
 LOCAL_C_INCLUDES := \
 	$(LOCAL_PATH) \
 	$(LOCAL_PATH)/$(SDL_PATH)/include \
 	$(GAME_ROOT)/src \
 	$(ENGINE_ROOT)/core \
-	$(ENGINE_ROOT)/render \
-	$(GAME_ROOT)/../android-compat
+	$(ENGINE_ROOT)/render
 
 LOCAL_SRC_FILES := \
 	game.c \

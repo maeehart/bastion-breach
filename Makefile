@@ -1,6 +1,6 @@
 CC         ?= gcc
 CFLAGS     ?= -std=c99 -Wall -Wextra -Werror -Wpedantic -O2
-ENGINE_DIR ?= ../iso-engine
+ENGINE_DIR ?= $(if $(wildcard ../monokernel-iso/core/monokernel.c),../monokernel-iso,../iso-engine)
 
 CORE_SRC   := $(ENGINE_DIR)/core/monokernel.c
 REN_SRC    := $(ENGINE_DIR)/render/renderer_gles3.c
