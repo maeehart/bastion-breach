@@ -2,7 +2,7 @@
 
 **A 1–4 player couch co-op & casual phone 3D isometric tower defense** game built in freestanding C99 + SDL2 + OpenGL ES 3.0 on [`monokernel-iso`](https://github.com/maeehart/monokernel-iso).
 
-Built to play **casually on an everyday Android phone** (tap-to-build right on 3D turret pads!) or **together on the couch with cheap hardware** (100+ fps at 1080p on an Intel N100 mini-PC with up to four controllers) — zero external assets, zero paywalls, pure arcade strategy.
+Built to play **casually on an everyday Android phone** (tap-to-build right on 3D turret pads!) or **together on the couch with cheap hardware** — zero external assets, zero paywalls, pure arcade strategy.
 
 > **Open for everybody:** Licensed under the [MIT License](LICENSE). The goal is not to protect assets — it's to create free, cheap fun for everybody. Fork it, design new maps, invent new towers or bosses, and create great fun with it!
 
@@ -25,20 +25,42 @@ You don't just watch towers shoot from the sidelines — every player controls a
 - **Overclock & Anti-Jam Aura (`+31%` Fire Rate):** Stand beside any friendly tower to boost its fire rate, **shield it from Disruptor jammer waves**, and instantly reboot jammed towers!
 - **Stealth Scanner & Tactical EMP:** Heroes automatically reveal Cloaked Infiltrators within `5.5` tiles; trigger EMP (`Y` / `EMP`) to stun rushes, reveal cloaked units, and reboot all jammed towers nearby.
 - **Truly Independent 1–4P Co-Op Build Selection:** Every player cycles their own tower blueprint independently — color-coded initial badges (`[M]`, `[O]`, `[P]`, `[L]`) track each builder on the bottom tower dock, corner cards show `< [TOWER $COST] >`, and floating world tooltips (`M:GAT $70` / `O:UPG $120`) show personal affordability right over your hovered pad!
-- **Tight Economy & Resource Management:** Co-op splits the starting budget and kill bounties cleanly without gold inflation, Core HP is a tight `15`, selling refunds `65%`, **Next-Wave Intel** previews incoming counters during prep, calling waves early pays a risk-scaled gold bonus, and **saving gold earns `+5%` interest** (up to `$25`/wave) on every wave clear!
-- **Direct-Start Android Phone Play:** Launches straight into the action — tap any glowing turret pad to build, tap a built tower to upgrade or sell, tap ground to move, or use the gold-bordered `MENU` button (or Android Back) to restart or quit cleanly.
+- **Readable Economy & Resource Management:** Co-op splits starting budgets and kill bounties cleanly, selling refunds `65%`, **Next-Wave Intel** names both the enemy and its counter during prep, calling waves early pays a risk-scaled gold bonus, and **saving gold earns `+5%` interest** (up to `$25`/wave) on every wave clear. Outpost Alpha starts with a forgiving `20` Core HP; later arenas use `15`.
+- **Direct-Start Android Phone Play:** Launches directly into a guided prep phase — tap any glowing turret pad to build, tap a built tower to upgrade or sell, tap ground to move, or use the gold-bordered `MENU` button (or Android Back) to restart or quit cleanly.
+
+### Gentle Onboarding: One New Lesson at a Time
+Outpost Alpha is the recommended starting arena. It provides `190` starting gold solo (scaled for co-op), `20` Core HP, smaller and slower early groups, and 10-second build breaks. **The first countdown waits until you build a tower**, so reading the intel never costs Core HP. Building your first tower starts the 12-second opening countdown; you can also tap/call the wave manually when ready. Every map's opening HP/count scaling is also softer than before. During prep, a two-line intel card names the incoming enemy and its counter; the first time an enemy appears on Outpost, a banner explains its vulnerability in context.
+
+| Wave | New threat | What to learn and build |
+|---|---|---|
+| **1** | Swarmers only | Basic coverage: build a Gatling near the path and use hero fire |
+| **2** | Runners + Stalkers | Speed and focus fire; no armor or shields yet |
+| **3** | Armored Troopers | Physical resistance: switch to Tesla, Flamer, or Sniper |
+| **4** | Energy Shielders + Phase Blinkers | Physical damage breaks shields; Cryo/EMP stops teleports |
+| **5** | Splitter Broods + Cloaked Infiltrators | Cryo before splitting; hero scan/Cryo/Flamer reveals stealth |
+| **6** | Disruptor Sappers + Bio-Healers | Snipe support units; Overclock or EMP counters jamming |
+| **7** | Siege Brutes + combined arms | Flamer armor-melt and focus fire using earlier lessons |
+| **8** | Hive Matriarch | Physical shield breaking, EMP for jam roars, and a coordinated defense |
+
+| Waiting for your first tower | One-tap phone build |
+|---|---|
+| ![Build gate and counter intel](docs/bastion_onboarding.jpg) | ![Touch build releases the countdown](docs/bastion_touch_build.jpg) |
+
+| First-spawn counter banner | Armored-wave intel |
+|---|---|
+| ![Swarmers counter banner](docs/bastion_counter_banner.jpg) | ![Armored counter intel](docs/bastion_armored_intel.jpg) |
 
 ### 6 Towers × 3 Upgrade Tiers (`MK1 → MK3`)
 Every tower scales in range, damage, and fire rate across three tiers (with `MK3` towers gaining built-in **stealth detection**; selling refunds `65%` of invested gold):
 
-| Tower | Cost | Role | Best Used For |
-|---|---|---|---|
-| **Gatling Turret** (`GAT`) | `$70` | Rapid physical DPS | Stripping Energy Shields (`130%` dmg) & catching fast leaks |
-| **Cryo Emitter** (`CRY`) | `$90` | Area frost slow + scan | Locking **Phase Blinkers**, revealing **Cloaked**, shrinking **Splitters** (`3 → 2`) |
-| **Plasma Flamer** (`FLM`) | `$100` | Burn DoT + `+25%` armor melt | Igniting **Splitters**, revealing **Cloaked**, melting Brutes & Bosses |
-| **Mortar Cannon** (`CAN`) | `$105` | Heavy physical AoE splash | Breaking clustered **Shielders** & **Splitter** swarms |
-| **Tesla Coil** (`TES`) | `$130` | Armor-piercing chain lightning | Jumping 3–5 targets & shredding **Armored** columns (weak vs shields) |
-| **Rail Sniper** (`SNP`) | `$145` | Long-range priority railgun | Auto-prioritizing **Bosses**, **Disruptors**, and **Bio-Healers** |
+| Key | Tower | Cost | Role | Best Used For |
+|---|---|---|---|---|
+| **1** | **Gatling Turret** (`GAT`) | `$70` | Rapid physical DPS | Stripping Energy Shields (`130%` dmg) & catching fast leaks |
+| **2** | **Mortar Cannon** (`CAN`) | `$105` | Heavy physical AoE splash | Breaking clustered **Shielders** & **Splitter** swarms |
+| **3** | **Cryo Emitter** (`CRY`) | `$90` | Area frost slow + scan | Locking **Phase Blinkers**, revealing **Cloaked**, shrinking **Splitters** (`3 → 2`) |
+| **4** | **Tesla Coil** (`TES`) | `$130` | Armor-piercing chain lightning | Jumping 3–5 targets & shredding **Armored** columns (weak vs shields) |
+| **5** | **Rail Sniper** (`SNP`) | `$145` | Long-range priority railgun | Auto-prioritizing **Bosses**, **Disruptors**, and **Bio-Healers** |
+| **6** | **Plasma Flamer** (`FLM`) | `$100` | Burn DoT + `+25%` armor melt | Igniting **Splitters**, revealing **Cloaked**, melting Brutes & Bosses |
 
 ### 12 Enemy Archetypes & Tactical Counters
 Battle through **48 campaign waves** (**8 waves per map**) plus aggressive **Endless Mode** (`1.28×` HP/wave) against **12 distinct alien archetypes**:
@@ -89,7 +111,7 @@ Battle through **48 campaign waves** (**8 waves per map**) plus aggressive **End
 
 Bastion uses the shared [`mk_pause.h`](https://github.com/maeehart/monokernel-iso/blob/main/core/mk_pause.h) state machine on phone and TV. Pause entry ignores stray input for **0.35 s**. Restart Map, Restart Game, Next Map, and Quit Game require **two deliberate presses/taps**: the first arms the action, a 0.30 s bounce guard rejects accidental double presses, and the second press within 4 s executes it. Moving the cursor, Back, or tapping elsewhere disarms safely. TV keeps the separate 2 s Guide/Back+Start exit hold; Android adds a visible Quit Game button.
 
-**Verified build:** Android `1.1.1` (`versionCode 4`), APK SHA-256 `60fc362ae0663c61b4a2641ff5340eba10d2107b591463d14bb7e375228a067d`; Linux SHA-256 `2e3ea0c4800132815340fbc05eb5728a4a71ab856043b20cccb6f9d9e57c5cad`. Strict C99 tests, ASan/UBSan, and all six map render scenes pass with `err=0x0`. Live phone checks cover entry blocking, armed display, bounce rejection, and deliberate campaign restart. Evidence: `build/android/td_pause_*.png`.
+**Verified build:** Android `1.2.0` (`versionCode 5`), APK SHA-256 `681cb92425f17197b0fdf9ab00b55e4fc9ddaa2ec5c5b30c0b9e3e3ede43f1d1`; Linux SHA-256 `cb1262d278884567053368c4ab160804212f2ac215f79a6bd67de87eee5bf6f5`. Strict gameplay and touch tests, ASan/UBSan, and renderer scenes pass. Live phone checks cover the build gate, one-tap elevated-pad builds, counter intel, and early-wave play. Full evidence and limits: **[VERIFICATION.md](VERIFICATION.md)**. GameBox was not updated while Bastion was actively running.
 
 ---
 
@@ -128,6 +150,8 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 ## Contributing (Humans & AI Welcome!)
 
+Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for the fork/PR workflow, testing requirements, original-asset rules, and design guidelines.
+
 **Contributions of all kinds are warmly welcomed — including AI-written code and PRs!**
 
 - **AI-assisted & AI-written PRs are welcome:** Feel free to use AI coding assistants or agents to build new maps, towers, enemies, or quality-of-life improvements. Pull requests are **reviewed by both AI and Markus** together.
@@ -149,6 +173,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 - **[Maskward](https://github.com/maeehart/maskward)** — branching-narrative 3D tactical escape RPG
 - **[Astral Breach](https://github.com/maeehart/astral-breach)** — 1–4P couch co-op & phone 3D twin-stick alien shooter
 - **[Snowball Showdown](https://github.com/maeehart/snowball-showdown)** — 1–4P family couch co-op & phone 3D snowball fight
+- **[Beacon Buddies](https://github.com/maeehart/beacon-buddies)** — child-friendly 1–4P creature-friending harbor RPG with solo Android play
 - **[monokernel-iso](https://github.com/maeehart/monokernel-iso)** — the shared zero-alloc C99 + GLES3 engine powering all four games
 
 ## License

@@ -337,6 +337,33 @@ static void compute_dock_layout(int vw, int vh,
     }
 }
 
+int td_hud_pick_pad(const TdGame *g, int vw, int vh, float sx, float sy, int *out_tx, int *out_ty) {
+    float sc, radius2, best_d2;
+    int best_tx = -1, best_ty = -1;
+    if (!g || !out_tx || !out_ty || vw <= 0 || vh <= 0) return 0;
+    sc = (float)vh / 540.0f;
+    radius2 = 38.0f * sc * 38.0f * sc;
+    best_d2 = radius2;
+    for (int ty = 1; ty < (int)TD_MAP_H - 1; ++ty) {
+        for (int tx = 1; tx < (int)TD_MAP_W - 1; ++tx) {
+            uint32_t idx = (uint32_t)ty * TD_MAP_W + (uint32_t)tx;
+            float px, py, dx, dy, d2;
+            if (g->cell_kind[idx] != TD_CELL_PAD) continue;
+            if (!project_world(&g->world.cam, vw, vh, (float)tx + 0.5f, (float)ty + 0.5f,
+                               g->world.tile_height[idx] + 0.20f, &px, &py)) continue;
+            dx = sx - px; dy = sy - py;
+            d2 = dx * dx + dy * dy;
+            if (d2 <= best_d2) {
+                best_d2 = d2;
+                best_tx = tx; best_ty = ty;
+            }
+        }
+    }
+    if (best_tx < 0) return 0;
+    *out_tx = best_tx; *out_ty = best_ty;
+    return 1;
+}
+
 int td_hud_hit_test(TdGame *g, int vw, int vh, float sx, float sy, TdPlayerInput *out_in) {
     TdUiRect tbtns[TD_TOWER_COUNT], b_wave, b_spd, b_emp, b_pause, b_upg, b_sell;
     if (!g || !out_in || vw <= 0 || vh <= 0) return 0;
@@ -699,6 +726,8 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
             if (g->wave_active) {
                 int left = g->creeps_alive + (int)(g->spawn_tail > g->spawn_head ? (g->spawn_tail - g->spawn_head) : 0u);
                 snprintf(buf, sizeof(buf), "CORE %d/%d  *  HOSTILES: %d", g->core_hp, g->core_max_hp, left);
+            } else if (td_tutorial_waiting_for_build(g)) {
+                snprintf(buf, sizeof(buf), "CORE %d/%d  *  BUILD A TOWER TO START", g->core_hp, g->core_max_hp);
             } else {
                 snprintf(buf, sizeof(buf), "CORE %d/%d  *  NEXT WAVE %.1fS", g->core_hp, g->core_max_hp,
                          g->wave_prep_timer > 0.0f ? g->wave_prep_timer : 0.0f);
@@ -846,20 +875,22 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
             int boss_up = (g->boss_creep_idx >= 0 && g->creeps[g->boss_creep_idx].active);
             float alpha = g->event_banner_timer < 0.5f ? (g->event_banner_timer / 0.5f) : 1.0f;
             uint32_t ua = (uint32_t)(alpha * 255.0f);
-            float bw = 490.0f * sc, bh = 26.0f * sc;
+            float bw = 620.0f * sc, bh = 30.0f * sc;
             float bx = ((float)vw - bw) * 0.5f;
             float by = boss_up ? (102.0f * sc) : (64.0f * sc);
             uint32_t col = (g->event_banner_col & 0x00FFFFFFu) | (ua << 24);
             rect_fill(h, bx, by, bw, bh, rgba(10, 12, 22, (uint32_t)(alpha * 215.0f)));
             rect_outline(h, bx, by, bw, bh, 2.0f, col);
-            draw_text_c(h, (float)vw * 0.5f, by + 8.0f * sc, sc * 0.82f, col, g->event_banner);
+            draw_text_c(h, (float)vw * 0.5f, by + 9.0f * sc, sc * 0.82f, col, g->event_banner);
         } else if (!g->wave_active && g->phase == TD_PHASE_PLAYING) {
-            float bw = 460.0f * sc, bh = 24.0f * sc;
+            float bw = 620.0f * sc, bh = 44.0f * sc;
             float bx = ((float)vw - bw) * 0.5f, by = 64.0f * sc;
             snprintf(buf, sizeof(buf), "INTEL * %s", td_wave_preview_text(g, g->wave));
-            rect_fill(h, bx, by, bw, bh, rgba(10, 18, 30, 215));
+            rect_fill(h, bx, by, bw, bh, rgba(10, 18, 30, 226));
             rect_outline(h, bx, by, bw, bh, 1.5f, rgba(95, 220, 255, 200));
-            draw_text_c(h, (float)vw * 0.5f, by + 7.5f * sc, sc * 0.82f, rgba(145, 240, 255, 255), buf);
+            draw_text_c(h, (float)vw * 0.5f, by + 6.0f * sc, sc * 0.78f, rgba(145, 240, 255, 255), buf);
+            snprintf(buf, sizeof(buf), "%s", td_wave_counter_text(g, g->wave));
+            draw_text_c(h, (float)vw * 0.5f, by + 25.0f * sc, sc * 0.78f, rgba(255, 224, 110, 255), buf);
         }
 
         /* Interactive Tower Dock (Multi-player independent badges in Co-op; Touch bar on Phone!) */

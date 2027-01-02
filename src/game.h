@@ -139,7 +139,7 @@ typedef struct TdMapInfo {
 typedef struct TdPlayerInput {
     float move_x, move_y;      /* -1..+1 left stick / WASD */
     int   build_pressed;       /* A: build on open pad / upgrade friendly tower */
-    int   sell_pressed;        /* B: sell tower (75% refund) */
+    int   sell_pressed;        /* B: sell tower (65% refund) */
     int   tower_next_pressed;  /* RB / X: next tower type */
     int   tower_prev_pressed;  /* LB: previous tower type */
     int   ability_pressed;     /* Y: EMP pulse in combat, or Call Wave Early during prep */
@@ -350,6 +350,7 @@ typedef struct TdGame {
     int              creeps_alive;
     int              boss_creep_idx;
     int              total_kills;
+    uint32_t         seen_creep_mask; /* First-spawn counter tutorials on Outpost Alpha */
     int              coop_mode;
     int              pause_cursor;
     MkPauseMenu      pause;
@@ -422,6 +423,9 @@ int               td_game_pop_sound(TdGame *g);
 const TdTowerDef *td_tower_def(int kind);
 const TdMapInfo  *td_map_info(int map_idx);
 const char       *td_wave_preview_text(const TdGame *g, int wave_idx);
+const char       *td_wave_counter_text(const TdGame *g, int wave_idx);
+const char       *td_creep_counter_text(int kind);
+int               td_tutorial_waiting_for_build(const TdGame *g);
 int               td_early_wave_bonus(const TdGame *g);
 int               td_creep_is_targetable(const TdCreep *cr, int tower_level);
 int               td_tower_upgrade_cost(const TdTower *t);

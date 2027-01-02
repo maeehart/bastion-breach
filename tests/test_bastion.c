@@ -39,7 +39,8 @@ static int test_all_six_maps_geometry_and_pads(void) {
         }
         CHECK(pads >= 18, "each map must provide plenty of elevated build pads");
         CHECK(paths >= 45, "each map must have a rich multi-bend path");
-        CHECK(g.core_hp == 15 && g.core_max_hp == 15, "fresh core HP = 15");
+        CHECK(g.core_hp == g.core_max_hp && g.core_max_hp == (m == 0 ? 20 : 15),
+              "Outpost tutorial Core = 20; later map Cores = 15");
         CHECK(g.wave_count == TD_WAVES_PER_MAP && g.wave_count == 8, "8 campaign waves per map");
     }
 
@@ -211,8 +212,8 @@ static int test_tower_combat_overclock_emp_and_wave_clear(void) {
             td_game_step(&g, in, 1.0f / 60.0f);
         }
         CHECK(!g.wave_active && g.wave == 1, "defense array must clear wave 1 and advance to wave 2");
-        CHECK(g.total_kills >= 10, "kills counted");
-        CHECK(g.core_hp == 15, "fortified defense kept core intact");
+        CHECK(g.total_kills >= 6, "kills counted");
+        CHECK(g.core_hp == g.core_max_hp, "fortified defense kept core intact");
         CHECK(g.players[1].total_gold > p2_total0, "co-op gold sharing + interest rewarded P2");
     }
 
@@ -248,8 +249,8 @@ static int test_new_enemy_archetypes_and_wave_intel(void) {
         CHECK(td_creep_is_targetable(&cloaked, 1),  "revealed cloaked targetable by MK1");
     }
 
-    /* Verify Wave 3 deploys Shielders + Blinkers, and Wave 7 deploys Combined-Arms Blitz */
-    g.wave = 2;
+    /* Verify Wave 4 deploys Shielders + Blinkers, and Wave 7 deploys Combined-Arms Blitz */
+    g.wave = 3;
     g.players[0].gold = 0;
     td_call_next_wave_early(&g, 0);
     {
@@ -258,7 +259,7 @@ static int test_new_enemy_archetypes_and_wave_intel(void) {
             if (g.spawn_q[i].kind == TD_CREEP_SHIELDER) saw_shield = 1;
             if (g.spawn_q[i].kind == TD_CREEP_BLINKER)  saw_blinker = 1;
         }
-        CHECK(saw_shield && saw_blinker, "Wave 3 must deploy Shielders and Blinkers");
+        CHECK(saw_shield && saw_blinker, "Wave 4 must deploy Shielders and Blinkers");
     }
 
     td_game_load_map(&g, 0, 1);
@@ -313,6 +314,133 @@ static int test_new_enemy_archetypes_and_wave_intel(void) {
         CHECK(g.towers[twi].jammed_timer == 0.0f, "EMP reboots jammed towers in radius");
     }
 
+    td_game_destroy(&g);
+    return 0;
+}
+
+static int test_gradual_onboarding_and_counter_intel(void) {
+    TdGame g;
+    TdPlayerInput in[TD_MAX_PLAYERS];
+    int i, saw_runner = 0, saw_stalker = 0, saw_armored = 0, saw_shielder = 0;
+
+    CHECK(td_game_init(&g, 16.0f / 9.0f, 0x7007u), "onboarding init failed");
+    td_game_start_campaign(&g, 1, 0);
+    memset(in, 0, sizeof(in));
+    CHECK(g.core_max_hp == 20 && g.wave_prep_timer >= 12.0f,
+          "Outpost starts with a forgiving Core and reading time");
+    CHECK(g.players[0].gold >= 180, "Outpost funds an opening tower combination");
+    for (i = 0; i < TD_WAVES_PER_MAP; ++i) {
+        CHECK(strlen(td_wave_counter_text(&g, i)) >= 8u, "every wave has actionable counter intel");
+    }
+    for (i = 0; i < TD_CREEP_COUNT; ++i) {
+        CHECK(strlen(td_creep_counter_text(i)) >= 8u, "every enemy has a vulnerability/counter hint");
+    }
+    CHECK(strstr(td_wave_counter_text(&g, 2), "TESLA") != NULL,
+          "armored wave explicitly names its energy counter");
+
+    {
+        int ptx = -1, pty = -1;
+        for (i = 0; i < 900; ++i) td_game_step(&g, in, 1.0f / 60.0f);
+        CHECK(td_tutorial_waiting_for_build(&g) && !g.wave_active && g.spawn_tail == 0u,
+              "first wave waits indefinitely instead of punishing reading time");
+        CHECK(find_open_pad(&g, &ptx, &pty), "pad for first tutorial tower");
+        CHECK(td_try_build_tower(&g, 0, ptx, pty, TD_TOWER_GATLING), "build releases tutorial gate");
+        for (i = 0; i < 60; ++i) td_game_step(&g, in, 1.0f / 60.0f);
+        CHECK(!td_tutorial_waiting_for_build(&g) && g.wave_prep_timer < 12.0f && g.wave_prep_timer > 0.0f,
+              "first tower starts the opening countdown");
+        td_game_load_map(&g, 0, 1);
+    }
+
+    g.players[0].gold = 0;
+    CHECK(td_call_next_wave_early(&g, 0), "start tutorial wave 1");
+    CHECK(g.spawn_tail - g.spawn_head == 6u, "wave 1 is only six enemies solo");
+    for (i = (int)g.spawn_head; i < (int)g.spawn_tail; ++i) {
+        CHECK(g.spawn_q[i].kind == TD_CREEP_SWARMER, "wave 1 contains Swarmers only");
+        CHECK(g.spawn_q[i].hp_scale <= 0.75f, "wave 1 HP is deliberately gentle");
+        CHECK(g.spawn_q[i].delay >= 1.0f, "wave 1 spawns slowly enough to read");
+    }
+    for (i = 0; i < 60; ++i) td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK((g.seen_creep_mask & (1u << TD_CREEP_SWARMER)) != 0u,
+          "first Swarmer records its tutorial introduction");
+    CHECK(strstr(g.event_banner, "GATLING") != NULL, "first spawn shows the basic counter");
+
+    td_game_load_map(&g, 0, 1);
+    g.wave = 1;
+    g.players[0].gold = 0;
+    td_call_next_wave_early(&g, 0);
+    for (i = (int)g.spawn_head; i < (int)g.spawn_tail; ++i) {
+        if (g.spawn_q[i].kind == TD_CREEP_RUNNER) saw_runner = 1;
+        if (g.spawn_q[i].kind == TD_CREEP_STALKER) saw_stalker = 1;
+        CHECK(g.spawn_q[i].kind != TD_CREEP_ARMORED && g.spawn_q[i].kind != TD_CREEP_SHIELDER,
+              "wave 2 does not introduce armor or shields early");
+    }
+    CHECK(saw_runner && saw_stalker, "wave 2 introduces speed types together");
+
+    td_game_load_map(&g, 0, 1);
+    g.wave = 2;
+    g.players[0].gold = 0;
+    td_call_next_wave_early(&g, 0);
+    for (i = (int)g.spawn_head; i < (int)g.spawn_tail; ++i) {
+        if (g.spawn_q[i].kind == TD_CREEP_ARMORED) saw_armored = 1;
+        if (g.spawn_q[i].kind == TD_CREEP_SHIELDER) saw_shielder = 1;
+    }
+    CHECK(saw_armored && !saw_shielder, "wave 3 isolates the armored counter lesson");
+
+    td_game_load_map(&g, TD_MAP_COUNT - 1, 1);
+    g.players[0].gold = 0;
+    td_call_next_wave_early(&g, 0);
+    CHECK(g.spawn_tail - g.spawn_head <= 12u, "later-map opening group remains readable");
+    for (i = (int)g.spawn_head; i < (int)g.spawn_tail; ++i) {
+        CHECK(g.spawn_q[i].hp_scale <= 1.75f, "later-map opening HP is softened");
+    }
+
+    td_game_destroy(&g);
+    return 0;
+}
+
+static int build_gatling_near_lane(TdGame *g) {
+    int best_tx = -1, best_ty = -1;
+    float best_d2 = 1.0e30f;
+    for (int ty = 2; ty < (int)TD_MAP_H - 2; ++ty) {
+        for (int tx = 2; tx < (int)TD_MAP_W - 2; ++tx) {
+            uint32_t idx = (uint32_t)ty * TD_MAP_W + (uint32_t)tx;
+            float pad_d2 = 1.0e30f;
+            if (g->cell_kind[idx] != TD_CELL_PAD || g->cell_tower[idx] >= 0) continue;
+            for (int l = 0; l < g->lane_count; ++l) {
+                for (int w = 0; w < g->lanes[l].count; ++w) {
+                    float dx = (float)tx + 0.5f - g->lanes[l].wx[w];
+                    float dy = (float)ty + 0.5f - g->lanes[l].wy[w];
+                    float d2 = dx * dx + dy * dy;
+                    if (d2 < pad_d2) pad_d2 = d2;
+                }
+            }
+            if (pad_d2 < best_d2) {
+                best_d2 = pad_d2;
+                best_tx = tx; best_ty = ty;
+            }
+        }
+    }
+    return (best_tx >= 0) ? td_try_build_tower(g, 0, best_tx, best_ty, TD_TOWER_GATLING) : 0;
+}
+
+static int test_simple_opening_is_playable(void) {
+    TdGame g;
+    TdPlayerInput in[TD_MAX_PLAYERS];
+    CHECK(td_game_init(&g, 16.0f / 9.0f, 0x9A01u), "simple opening init failed");
+    td_game_start_campaign(&g, 1, 0);
+    memset(in, 0, sizeof(in));
+    CHECK(build_gatling_near_lane(&g), "first ordinary Gatling");
+    CHECK(build_gatling_near_lane(&g), "second ordinary Gatling");
+    CHECK(g.players[0].gold >= 0, "opening build stays within the starting budget");
+    g.players[0].gold = 0; /* No further builds or upgrades during the check. */
+    CHECK(td_call_next_wave_early(&g, 0), "start simple opening wave");
+    g.game_speed = 2.0f;
+    for (int f = 0; f < 5000 && (g.wave_active || g.wave == 0); ++f) {
+        td_game_step(&g, in, 1.0f / 60.0f);
+    }
+    CHECK(g.wave == 1 && !g.wave_active, "two basic Gatlings clear the tutorial wave");
+    CHECK(g.total_kills == 6, "all six tutorial Swarmers are defeated");
+    CHECK(g.core_hp >= 18, "simple opening defense loses at most two Core HP");
     td_game_destroy(&g);
     return 0;
 }
@@ -402,7 +530,7 @@ static int test_pause_restart_anti_phantom(void) {
     for (int f = 0; f < 22; ++f) td_game_step(&g, in, 1.0f / 60.0f);
     in[0].confirm_pressed = 1;
     td_game_step(&g, in, 1.0f / 60.0f);
-    CHECK(g.phase == TD_PHASE_PLAYING && g.map_idx == 0 && g.core_hp == 15 && td_joined_count(&g) == 2,
+    CHECK(g.phase == TD_PHASE_PLAYING && g.map_idx == 0 && g.core_hp == 20 && td_joined_count(&g) == 2,
           "2nd deliberate press restarts full campaign from Map 1 keeping 2P co-op");
 
     td_game_destroy(&g);
@@ -415,8 +543,10 @@ int main(void) {
     if (test_separate_per_player_build_selection() != 0) return 1;
     if (test_tower_combat_overclock_emp_and_wave_clear() != 0) return 1;
     if (test_new_enemy_archetypes_and_wave_intel() != 0) return 1;
+    if (test_gradual_onboarding_and_counter_intel() != 0) return 1;
+    if (test_simple_opening_is_playable() != 0) return 1;
     if (test_core_breach_defeat_and_touch_tap() != 0) return 1;
     if (test_pause_restart_anti_phantom() != 0) return 1;
-    printf("ALL BASTION BREACH v1.1.1 TESTS PASSED (6 maps/8 waves, tight 4P economy + 65%% sell, separate 4P build selection, 12 enemy archetypes + stealth/jam/EMP, overclock + wave clear + interest, touch tap & defeat, unified anti-phantom pause/restart)\n");
+    printf("ALL BASTION BREACH v1.2.0 TESTS PASSED (gradual counters/onboarding, 6 maps/8 waves, 4P economy + build selection, 12 enemy archetypes + stealth/jam/EMP, overclock + wave clear + interest, touch tap & defeat, anti-phantom pause/restart)\n");
     return 0;
 }

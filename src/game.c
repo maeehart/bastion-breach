@@ -82,8 +82,8 @@ static const TdTowerDef TOWERS[TD_TOWER_COUNT] = {
 };
 
 static const TdMapInfo MAPS[TD_MAP_COUNT] = {
-    { "OUTPOST ALPHA",   "STARPORT HANGAR & COOLANT CHANNELS", "CLASSIC S-CURVE KILLBOX",
-      0xFF4C443Eu, 0xFF564D46u, 0xFF282E38u, 0xFF313844u, 0xFF748494u, 0xFF625A54u, 0xFF7A5620u, 145 },
+    { "OUTPOST ALPHA",   "STARPORT HANGAR & COOLANT CHANNELS", "TUTORIAL: ONE NEW COUNTER PER WAVE",
+      0xFF4C443Eu, 0xFF564D46u, 0xFF282E38u, 0xFF313844u, 0xFF748494u, 0xFF625A54u, 0xFF7A5620u, 190 },
     { "CANYON CANAL",    "HYDRO-PLANT TWIN CROSSINGS",         "DUAL BRIDGES OVER RIVER",
       0xFF464C40u, 0xFF4F5648u, 0xFF283034u, 0xFF313A3Fu, 0xFF708A78u, 0xFF5A6258u, 0xFF6A681Eu, 155 },
     { "CRYO VAULT",      "SUB-ZERO NITROGEN CHASM",            "DUAL PORTAL X-CROSSOVER",
@@ -108,19 +108,62 @@ const TdMapInfo *td_map_info(int map_idx) {
 
 const char *td_wave_preview_text(const TdGame *g, int wave_idx) {
     static const char *PREVIEWS[TD_WAVES_PER_MAP] = {
-        "NEXT W1: SWARMERS + RUNNERS  (BUILD EARLY COVERAGE)",
-        "NEXT W2: ARMORED PHALANX  (USE TESLA / SNIPER / FLAMER)",
-        "NEXT W3: ENERGY SHIELDERS + BLINKERS  (PHYS + CRYO!)",
-        "NEXT W4: CLOAKED + SPLITTERS  (HERO / CRYO / FLAMER SCAN!)",
-        "NEXT W5: DISRUPTORS + HEALERS  (SNIPE OR OVERCLOCK!)",
-        "NEXT W6: SIEGE BRUTES + SHIELDERS  (HEAVY ARMOR PUSH)",
-        "NEXT W7: COMBINED BLITZ  (CLOAK + JAMMERS + SPLITTERS)",
-        "NEXT W8: HIVE MATRIARCH BOSS  (ALL HANDS ON DECK!)"
+        "NEXT W1: SWARMERS - FIRST CONTACT",
+        "NEXT W2: RUNNERS + STALKERS - SPEED",
+        "NEXT W3: ARMORED TROOPERS - HEAVY PLATING",
+        "NEXT W4: SHIELDERS + BLINKERS - ENERGY / PHASE",
+        "NEXT W5: SPLITTERS + CLOAKED - BROOD / STEALTH",
+        "NEXT W6: DISRUPTORS + HEALERS - SUPPORT",
+        "NEXT W7: BRUTES + COMBINED ARMS",
+        "NEXT W8: HIVE MATRIARCH BOSS"
     };
     if (!g) return PREVIEWS[0];
     if (wave_idx < 0) wave_idx = 0;
     if (wave_idx < TD_WAVES_PER_MAP) return PREVIEWS[wave_idx];
     return "NEXT ENDLESS WAVE: APEX BOSS + MIXED ELITES!";
+}
+
+const char *td_wave_counter_text(const TdGame *g, int wave_idx) {
+    static const char *COUNTERS[TD_WAVES_PER_MAP] = {
+        "COUNTER: BUILD GATLING NEAR THE PATH",
+        "COUNTER: GATLING + HERO FOCUS FIRE",
+        "WEAK TO ENERGY: TESLA / FLAMER / SNIPER",
+        "SHIELDS: PHYSICAL. BLINKS: CRYO / EMP",
+        "SPLIT: CRYO FIRST. CLOAK: SCAN / FLAMER",
+        "SUPPORT: SNIPE. JAM: OVERCLOCK / EMP",
+        "BRUTES: FLAMER MELT + FOCUS FIRE",
+        "BOSS: PHYSICAL SHIELD BREAK + EMP"
+    };
+    (void)g;
+    if (wave_idx < 0) wave_idx = 0;
+    if (wave_idx < TD_WAVES_PER_MAP) return COUNTERS[wave_idx];
+    return "ENDLESS: ROTATE COUNTERS + SAVE FOR MK3!";
+}
+
+const char *td_creep_counter_text(int kind) {
+    switch (kind) {
+        case TD_CREEP_SWARMER:   return "SWARMERS: RAPID GATLING + HERO FIRE";
+        case TD_CREEP_RUNNER:    return "RUNNERS: FAST! USE GATLING NEAR THE CORE";
+        case TD_CREEP_STALKER:   return "STALKERS: FOCUS FIRE + CANNON SPLASH";
+        case TD_CREEP_ARMORED:   return "ARMORED: PHYSICAL RESIST - USE TESLA / FLAMER";
+        case TD_CREEP_SHIELDER:  return "SHIELDED: ENERGY RESISTS - USE GATLING / CANNON";
+        case TD_CREEP_BLINKER:   return "BLINKER: CRYO SLOW OR EMP STOPS TELEPORTS";
+        case TD_CREEP_SPLITTER:  return "SPLITTER: CRYO BEFORE KILL - THEN AOE";
+        case TD_CREEP_CLOAKED:   return "CLOAKED: HERO SCAN / CRYO / FLAMER REVEALS";
+        case TD_CREEP_DISRUPTOR: return "DISRUPTOR: SNIPE IT / STAND BY TOWER / EMP";
+        case TD_CREEP_HEALER:    return "HEALER: SNIPE FIRST - BURST BEFORE IT HEALS";
+        case TD_CREEP_BRUTE:     return "BRUTE: FLAMER MELT + TESLA / MK3 SNIPER";
+        case TD_CREEP_BOSS:      return "MATRIARCH: PHYS BREAKS SHIELD - EMP JAM ROAR";
+        default:                 return "NEW ENEMY: CHECK WAVE INTEL FOR ITS COUNTER";
+    }
+}
+
+int td_tutorial_waiting_for_build(const TdGame *g) {
+    if (!g || g->map_idx != 0 || g->wave != 0 || g->wave_active) return 0;
+    for (int i = 0; i < (int)TD_MAX_TOWERS; ++i) {
+        if (g->towers[i].active) return 0;
+    }
+    return 1;
 }
 
 int td_early_wave_bonus(const TdGame *g) {
@@ -736,96 +779,104 @@ static void build_wave_queue(TdGame *g) {
     int wv = g->wave;
     int mp = g->map_idx;
     int joined = td_joined_count(g);
-    float coop_hp = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.42f;
-    float coop_cnt = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.20f;
+    float coop_hp = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.32f;
+    float coop_cnt = 1.0f + (float)(joined > 1 ? joined - 1 : 0) * 0.16f;
     float endless_mul = (wv >= TD_WAVES_PER_MAP) ? powf(1.28f, (float)(wv - TD_WAVES_PER_MAP + 1)) : 1.0f;
-    float base_hp = (1.15f + (float)mp * 0.36f + (float)(wv < TD_WAVES_PER_MAP ? wv : TD_WAVES_PER_MAP - 1) * 0.28f)
+    int scaling_wave = (wv < TD_WAVES_PER_MAP) ? wv : TD_WAVES_PER_MAP - 1;
+    float base_hp = (0.70f + (float)mp * 0.20f + (float)scaling_wave * 0.16f)
                     * coop_hp * endless_mul;
+    float delay_scale = (mp == 0) ? 1.0f : fmaxf(0.75f, 1.0f - (float)mp * 0.05f);
     int is_boss_wave = ((wv + 1) % TD_WAVES_PER_MAP == 0);
+    int n, i;
 
     g->spawn_head = 0u;
     g->spawn_tail = 0u;
-    g->spawn_timer = 0.25f;
+    g->spawn_timer = (mp == 0) ? 0.80f : 0.25f;
 
     if (wv == 0) {
-        /* Wave 1: brisk swarmer & runner vanguard — forces immediate coverage */
-        int n = (int)((float)(12 + mp * 2) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 4 == 3) ? TD_CREEP_RUNNER
-                      : ((mp >= 2 && i % 6 == 5) ? TD_CREEP_STALKER : TD_CREEP_SWARMER);
-            enqueue_spawn(g, k, (uint8_t)i, 0.64f, base_hp);
+        /* First contact: one basic enemy, slowly spaced, with no speed or armor mix. */
+        n = (int)((float)(6 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            enqueue_spawn(g, TD_CREEP_SWARMER, (uint8_t)i, 1.05f * delay_scale, base_hp);
         }
     } else if (wv == 1) {
-        /* Wave 2: Armored Phalanx + Stalkers — punishes pure kinetic spam */
-        int n = (int)((float)(14 + mp * 2) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 3 == 0) ? TD_CREEP_ARMORED
-                      : ((i % 4 == 1) ? TD_CREEP_STALKER : TD_CREEP_SWARMER);
-            enqueue_spawn(g, k, (uint8_t)i, 0.66f, base_hp);
+        /* Speed is the second lesson; armored units do not appear until wave 3. */
+        n = (int)((float)(6 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_STALKER : TD_CREEP_RUNNER;
+            enqueue_spawn(g, k, (uint8_t)i, 0.95f * delay_scale, base_hp);
         }
     } else if (wv == 2) {
-        /* Wave 3: Energy Shielders + Phase Blinkers — forces Physical + Cryo combo */
-        int n = (int)((float)(15 + mp * 2) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 3 == 0) ? TD_CREEP_SHIELDER
-                      : ((i % 3 == 1) ? TD_CREEP_BLINKER : TD_CREEP_RUNNER);
-            enqueue_spawn(g, k, (uint8_t)i, 0.68f, base_hp);
+        /* Armored plating gets its own wave and an explicit energy-counter lesson. */
+        n = (int)((float)(6 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_SWARMER : TD_CREEP_ARMORED;
+            enqueue_spawn(g, k, (uint8_t)i, 0.90f * delay_scale, base_hp);
         }
     } else if (wv == 3) {
-        /* Wave 4: Cloaked Infiltrators + Splitter Broods — Hero/Cryo/Flamer scan + AoE! */
-        int n = (int)((float)(15 + mp * 2) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 3 == 0) ? TD_CREEP_CLOAKED
-                      : ((i % 4 == 2) ? TD_CREEP_SPLITTER : TD_CREEP_STALKER);
-            enqueue_spawn(g, k, (uint8_t)i, 0.68f, base_hp);
+        /* Shields teach physical damage; Blinkers teach Cryo/EMP control. */
+        n = (int)((float)(6 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_BLINKER
+                      : ((i % 3 == 1) ? TD_CREEP_SHIELDER : TD_CREEP_RUNNER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.85f * delay_scale, base_hp);
         }
     } else if (wv == 4) {
-        /* Wave 5: Disruptor Sappers + Bio-Healers + Armored Column */
-        int n = (int)((float)(17 + mp * 2) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 5 == 1) ? TD_CREEP_DISRUPTOR
-                      : ((i % 5 == 3) ? TD_CREEP_HEALER
-                      : ((i & 1) ? TD_CREEP_ARMORED : TD_CREEP_SHIELDER));
-            enqueue_spawn(g, k, (uint8_t)i, 0.64f, base_hp * 1.05f);
+        /* Broods and stealth arrive after the basic damage lessons are established. */
+        n = (int)((float)(6 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            uint8_t k = (i % 3 == 0) ? TD_CREEP_CLOAKED
+                      : ((i % 3 == 1) ? TD_CREEP_SPLITTER : TD_CREEP_STALKER);
+            enqueue_spawn(g, k, (uint8_t)i, 0.80f * delay_scale, base_hp);
         }
     } else if (wv == 5) {
-        /* Wave 6: Siege Brutes + Shielders + Healers + Blinkers */
-        int n = (int)((float)(18 + mp * 3) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 4 == 0) ? TD_CREEP_BRUTE
-                      : ((i % 6 == 3) ? TD_CREEP_HEALER
-                      : ((i % 3 == 1) ? TD_CREEP_SHIELDER : TD_CREEP_BLINKER));
-            enqueue_spawn(g, k, (uint8_t)i, 0.60f, base_hp * 1.10f);
+        /* Support units are introduced before the large combined-arms push. */
+        n = (int)((float)(6 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            uint8_t k;
+            switch (i % 6) {
+                case 0: case 4: k = TD_CREEP_DISRUPTOR; break;
+                case 1:         k = TD_CREEP_HEALER; break;
+                case 3:         k = TD_CREEP_SHIELDER; break;
+                default:        k = TD_CREEP_ARMORED; break;
+            }
+            enqueue_spawn(g, k, (uint8_t)i, 0.78f * delay_scale, base_hp);
         }
     } else if (wv == 6) {
-        /* Wave 7: Combined-Arms Blitz (Cloaked + Disruptors + Splitters + Brutes) */
-        int n = (int)((float)(20 + mp * 3) * coop_cnt + 0.5f);
-        for (int i = 0; i < n; ++i) {
-            uint8_t k = (i % 5 == 0) ? TD_CREEP_BRUTE
-                      : ((i % 5 == 1) ? TD_CREEP_DISRUPTOR
-                      : ((i % 5 == 2) ? TD_CREEP_CLOAKED
-                      : ((i % 5 == 3) ? TD_CREEP_SPLITTER : TD_CREEP_HEALER)));
-            enqueue_spawn(g, k, (uint8_t)i, 0.54f, base_hp * 1.14f);
+        /* Brutes lead a smaller combined-arms wave using every previously taught counter. */
+        n = (int)((float)(8 + mp) * coop_cnt + 0.5f);
+        for (i = 0; i < n; ++i) {
+            uint8_t k;
+            switch (i % 6) {
+                case 0:         k = TD_CREEP_BRUTE; break;
+                case 1:         k = TD_CREEP_DISRUPTOR; break;
+                case 2:         k = TD_CREEP_CLOAKED; break;
+                case 3:         k = TD_CREEP_SPLITTER; break;
+                case 4:         k = TD_CREEP_HEALER; break;
+                default:        k = TD_CREEP_SHIELDER; break;
+            }
+            enqueue_spawn(g, k, (uint8_t)i, 0.68f * delay_scale, base_hp * 1.05f);
         }
     } else {
-        /* Wave 8 / Endless: Multi-Phase Hive Matriarch Boss(es) + Elite Escort! */
+        /* Boss finale: Outpost uses one boss and a small escort; later maps add pressure. */
         int bosses = 1 + (wv / TD_WAVES_PER_MAP) + (mp >= (int)TD_MAP_COUNT - 2 ? 1 : 0);
-        int escorts = (int)((float)(12 + mp * 2) * coop_cnt + 0.5f);
+        int escorts = (int)((float)(6 + mp * 2) * coop_cnt + 0.5f);
+        float boss_mul = is_boss_wave ? ((mp == 0) ? 0.90f : 1.15f) : 1.05f;
         if (bosses > 3) bosses = 3;
-        for (int i = 0; i < escorts / 2; ++i) {
+        for (i = 0; i < escorts / 2; ++i) {
             uint8_t k = (i % 3 == 0) ? TD_CREEP_SHIELDER
                       : ((i % 3 == 1) ? TD_CREEP_CLOAKED : TD_CREEP_SPLITTER);
-            enqueue_spawn(g, k, (uint8_t)i, 0.52f, base_hp);
+            enqueue_spawn(g, k, (uint8_t)i, 0.62f * delay_scale, base_hp);
         }
-        for (int b = 0; b < bosses; ++b) {
-            enqueue_spawn(g, TD_CREEP_BOSS, (uint8_t)b, 1.35f, base_hp * (is_boss_wave ? 1.25f : 1.05f));
-            enqueue_spawn(g, TD_CREEP_HEALER, (uint8_t)b, 0.55f, base_hp);
-            enqueue_spawn(g, TD_CREEP_DISRUPTOR, (uint8_t)(b + 1), 0.65f, base_hp);
+        for (i = 0; i < bosses; ++i) {
+            enqueue_spawn(g, TD_CREEP_BOSS, (uint8_t)i, 1.10f * delay_scale, base_hp * boss_mul);
+            enqueue_spawn(g, TD_CREEP_HEALER, (uint8_t)i, 0.60f * delay_scale, base_hp);
+            enqueue_spawn(g, TD_CREEP_DISRUPTOR, (uint8_t)(i + 1), 0.65f * delay_scale, base_hp);
         }
-        for (int i = 0; i < escorts / 2; ++i) {
+        for (i = 0; i < escorts / 2; ++i) {
             uint8_t k = (i % 3 == 0) ? TD_CREEP_BRUTE
                       : ((i % 3 == 1) ? TD_CREEP_BLINKER : TD_CREEP_ARMORED);
-            enqueue_spawn(g, k, (uint8_t)(i + 1), 0.56f, base_hp);
+            enqueue_spawn(g, k, (uint8_t)(i + 1), 0.64f * delay_scale, base_hp);
         }
     }
 }
@@ -950,10 +1001,14 @@ static int spawn_creep(TdGame *g, uint8_t kind, uint8_t lane, float hp_scale,
     cr->base_tint  = tint;
     cr->ability_cd = abil_cd;
 
+    if (g->map_idx == 0 && kind < TD_CREEP_COUNT && (g->seen_creep_mask & (1u << kind)) == 0u) {
+        g->seen_creep_mask |= (1u << kind);
+        set_event_banner(g, td_creep_counter_text((int)kind), 4.2f, td_rgba(255, 224, 110, 255));
+    }
     if (kind == TD_CREEP_BOSS) {
         g->boss_creep_idx = slot;
         push_sound(g, TD_SND_BOSS_ROAR);
-        set_event_banner(g, "WARNING: HIVE MATRIARCH INBOUND! (SHIELD + JAM ROAR)", 3.4f, td_rgba(255, 92, 245, 255));
+        set_event_banner(g, "WARNING: MATRIARCH - PHYS BREAKS SHIELD / EMP JAM!", 3.8f, td_rgba(255, 92, 245, 255));
     }
     return slot;
 }
@@ -1479,13 +1534,14 @@ void td_game_load_map(TdGame *g, int map_idx, int reset_gold) {
     g->wave = 0;
     g->wave_count = TD_WAVES_PER_MAP;
     g->wave_active = 0;
-    g->wave_prep_timer = 8.5f;
+    g->wave_prep_timer = (map_idx == 0) ? 12.0f : 8.5f;
     g->wave_banner_timer = 0.0f;
     g->map_banner_timer = 3.6f;
     g->event_banner[0] = '\0';
     g->event_banner_timer = 0.0f;
-    g->core_max_hp = 15;
-    g->core_hp = 15;
+    g->seen_creep_mask = 0u;
+    g->core_max_hp = (map_idx == 0) ? 20 : 15;
+    g->core_hp = g->core_max_hp;
     g->core_hit_flash = 0.0f;
     g->game_speed = 1.0f;
 
@@ -1494,7 +1550,7 @@ void td_game_load_map(TdGame *g, int map_idx, int reset_gold) {
     joined = td_joined_count(g);
     if (joined < 1) joined = 1;
     {
-        /* Tight team budget: 1P=$145, 2P=$92ea, 3P=$75ea, 4P=$66ea on Map 1! */
+        /* Outpost funds a real opening choice (Gatling + Cryo); later maps stay tighter. */
         int team_budget = (mi->start_gold * (100 + 28 * (joined - 1))) / 100;
         start_gold = team_budget / joined;
         if (start_gold < 70) start_gold = 70;
@@ -2258,7 +2314,12 @@ static void step_creeps_and_waves(TdGame *g, float sim_dt) {
 
     /* Wave director: prep countdown -> active spawning -> wave clear -> next wave / map clear */
     if (!g->wave_active) {
-        g->wave_prep_timer -= sim_dt;
+        if (td_tutorial_waiting_for_build(g)) {
+            /* Never punish a new player for reading or finding the build pads. */
+            g->wave_prep_timer = 12.0f;
+        } else {
+            g->wave_prep_timer -= sim_dt;
+        }
         if (g->wave_prep_timer <= 0.0f) {
             g->wave_prep_timer = 0.0f;
             g->wave_active = 1;
@@ -2435,7 +2496,7 @@ static void step_creeps_and_waves(TdGame *g, float sim_dt) {
         } else {
             char banner[80];
             g->wave++;
-            g->wave_prep_timer = 8.5f;
+            g->wave_prep_timer = (g->map_idx == 0) ? 10.0f : 8.5f;
             push_sound(g, TD_SND_WAVE_CLEAR);
             snprintf(banner, sizeof(banner), "CLEARED! %s",
                      td_wave_preview_text(g, g->wave));

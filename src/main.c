@@ -497,7 +497,16 @@ static void handle_pointer_tap(TdGame *g, int vw, int vh, float sx, float sy,
                                int is_alt, TdPlayerInput *out_in) {
     if (td_hud_hit_test(g, vw, vh, sx, sy, out_in)) return;
     if (g->phase == TD_PHASE_PLAYING) {
-        float ndc_x = (2.0f * sx) / (float)vw - 1.0f;
+        int pad_tx, pad_y;
+        float ndc_x;
+        if (td_hud_pick_pad(g, vw, vh, sx, sy, &pad_tx, &pad_y)) {
+            if (is_alt) out_in->pointer_alt = 1;
+            else out_in->pointer_tap = 1;
+            out_in->pointer_wx = (float)pad_tx + 0.5f;
+            out_in->pointer_wy = (float)pad_y + 0.5f;
+            return;
+        }
+        ndc_x = (2.0f * sx) / (float)vw - 1.0f;
         float ndc_y = 1.0f - (2.0f * sy) / (float)vh;
         float hit[3];
         /* Pick at elevated pad height (0.44) first, fall back to ground z=0 */
