@@ -85,6 +85,14 @@ Battle through **48 campaign waves** (**8 waves per map**) plus aggressive **End
 
 ---
 
+## Pause & Restart Safety
+
+Bastion uses the shared [`mk_pause.h`](https://github.com/maeehart/monokernel-iso/blob/main/core/mk_pause.h) state machine on phone and TV. Pause entry ignores stray input for **0.35 s**. Restart Map, Restart Game, Next Map, and Quit Game require **two deliberate presses/taps**: the first arms the action, a 0.30 s bounce guard rejects accidental double presses, and the second press within 4 s executes it. Moving the cursor, Back, or tapping elsewhere disarms safely. TV keeps the separate 2 s Guide/Back+Start exit hold; Android adds a visible Quit Game button.
+
+**Verified build:** Android `1.1.1` (`versionCode 4`), APK SHA-256 `60fc362ae0663c61b4a2641ff5340eba10d2107b591463d14bb7e375228a067d`; Linux SHA-256 `2e3ea0c4800132815340fbc05eb5728a4a71ab856043b20cccb6f9d9e57c5cad`. Strict C99 tests, ASan/UBSan, and all six map render scenes pass with `err=0x0`. Live phone checks cover entry blocking, armed display, bounce rejection, and deliberate campaign restart. Evidence: `build/android/td_pause_*.png`.
+
+---
+
 ## Build & Run
 
 ### Linux / Mini-PC

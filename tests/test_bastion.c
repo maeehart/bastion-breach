@@ -356,6 +356,59 @@ static int test_core_breach_defeat_and_touch_tap(void) {
     return 0;
 }
 
+static int test_pause_restart_anti_phantom(void) {
+    TdGame g;
+    TdPlayerInput in[TD_MAX_PLAYERS];
+
+    CHECK(td_game_init(&g, 16.0f / 9.0f, 0x6666u), "init failed");
+    td_game_start_campaign(&g, 2, 2); /* Map 3, 2P co-op */
+    g.core_hp = 7;
+    memset(in, 0, sizeof(in));
+
+    /* Press Start -> enters PAUSED with entry lockout active */
+    in[0].start_pressed = 1;
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.phase == TD_PHASE_PAUSED && g.pause.entry_guard > 0.30f, "pause opened with guard");
+
+    /* Immediate phantom down+confirm right after pause must be absorbed */
+    memset(in, 0, sizeof(in));
+    in[1].down_pressed = 1;
+    in[1].confirm_pressed = 1;
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.phase == TD_PHASE_PAUSED && g.pause.cursor == 0 && g.map_idx == 2,
+          "phantom input during entry guard blocked");
+
+    /* Wait past 0.35s entry guard, move down twice to RESTART GAME (index 2) */
+    memset(in, 0, sizeof(in));
+    for (int f = 0; f < 25; ++f) td_game_step(&g, in, 1.0f / 60.0f);
+    in[0].down_pressed = 1;
+    td_game_step(&g, in, 1.0f / 60.0f);
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.pause.cursor == 2, "cursor at RESTART GAME");
+
+    /* Single confirm press ARMS restart but does NOT wipe game yet */
+    memset(in, 0, sizeof(in));
+    in[0].confirm_pressed = 1;
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.phase == TD_PHASE_PAUSED && mk_pause_is_armed(&g.pause, 2) && g.map_idx == 2,
+          "1st press arms RESTART GAME without immediate reset");
+
+    /* Immediate phantom bounce within 0.30s must NOT confirm */
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.phase == TD_PHASE_PAUSED && mk_pause_is_armed(&g.pause, 2), "bounce press blocked");
+
+    /* Wait past 0.30s bounce guard, then 2nd deliberate press restarts full campaign at Map 1 preserving 2P! */
+    memset(in, 0, sizeof(in));
+    for (int f = 0; f < 22; ++f) td_game_step(&g, in, 1.0f / 60.0f);
+    in[0].confirm_pressed = 1;
+    td_game_step(&g, in, 1.0f / 60.0f);
+    CHECK(g.phase == TD_PHASE_PLAYING && g.map_idx == 0 && g.core_hp == 15 && td_joined_count(&g) == 2,
+          "2nd deliberate press restarts full campaign from Map 1 keeping 2P co-op");
+
+    td_game_destroy(&g);
+    return 0;
+}
+
 int main(void) {
     if (test_all_six_maps_geometry_and_pads() != 0) return 1;
     if (test_build_upgrade_sell_and_coop_economy() != 0) return 1;
@@ -363,6 +416,7 @@ int main(void) {
     if (test_tower_combat_overclock_emp_and_wave_clear() != 0) return 1;
     if (test_new_enemy_archetypes_and_wave_intel() != 0) return 1;
     if (test_core_breach_defeat_and_touch_tap() != 0) return 1;
-    printf("ALL BASTION BREACH v1.1 TESTS PASSED (6 maps/8 waves, tight 4P economy + 65%% sell, separate 4P build selection, 12 enemy archetypes + stealth/jam/EMP, overclock + wave clear + interest, touch tap & defeat)\n");
+    if (test_pause_restart_anti_phantom() != 0) return 1;
+    printf("ALL BASTION BREACH v1.1.1 TESTS PASSED (6 maps/8 waves, tight 4P economy + 65%% sell, separate 4P build selection, 12 enemy archetypes + stealth/jam/EMP, overclock + wave clear + interest, touch tap & defeat, unified anti-phantom pause/restart)\n");
     return 0;
 }

@@ -2819,37 +2819,59 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
         return;
     }
 
-    /* ---- PAUSED ---- */
+    /* ---- PAUSED (Unified anti-phantom-press state machine) ---- */
     if (g->phase == TD_PHASE_PAUSED) {
         int any_u = 0, any_d = 0, any_c = 0, any_ok = 0, any_start = 0;
+        int act = -1;
+        MkPauseResult res;
 #ifdef __ANDROID__
         const int nitems = 5;
+        const uint32_t dmask = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 4);
 #else
         const int nitems = 4;
+        const uint32_t dmask = (1u << 1) | (1u << 2) | (1u << 3);
 #endif
         for (int p = 0; p < (int)TD_MAX_PLAYERS; ++p) {
+            if (p != 0 && !g->players[p].joined) continue;
             if (in[p].up_pressed) any_u = 1;
             if (in[p].down_pressed) any_d = 1;
             if (in[p].cancel_pressed) any_c = 1;
-            if (in[p].confirm_pressed || in[p].build_pressed) any_ok = 1;
+            if (in[p].confirm_pressed) any_ok = 1;
             if (in[p].start_pressed) any_start = 1;
         }
-        if (any_u) { g->pause_cursor = (g->pause_cursor + nitems - 1) % nitems; push_sound(g, TD_SND_UI_TICK); }
-        else if (any_d) { g->pause_cursor = (g->pause_cursor + 1) % nitems; push_sound(g, TD_SND_UI_TICK); }
-        else if (any_c || any_start) { g->phase = g->prev_phase; push_sound(g, TD_SND_UI_TICK); }
-        else if (any_ok) {
+        res = mk_pause_step(&g->pause, dt, nitems, dmask,
+                            any_u, any_d, any_ok, any_c, any_start, &act);
+        g->pause_cursor = g->pause.cursor;
+        if (res == MK_PAUSE_MOVED || res == MK_PAUSE_DISARMED) {
+            push_sound(g, TD_SND_UI_TICK);
+        } else if (res == MK_PAUSE_ARMED) {
+            push_sound(g, TD_SND_BUILD);
+        } else if (res == MK_PAUSE_RESUME) {
+            g->phase = g->prev_phase;
+            push_sound(g, TD_SND_UI_TICK);
+        } else if (res == MK_PAUSE_TRIGGER) {
+            if (act == 0) {
+                g->phase = g->prev_phase;
+                push_sound(g, TD_SND_UI_TICK);
+            } else if (act == 1) {
+                g->phase = TD_PHASE_PLAYING;
+                td_game_load_map(g, g->map_idx, 1);
+                push_sound(g, TD_SND_WAVE_START);
+            } else if (act == 2) {
 #ifdef __ANDROID__
-            if (g->pause_cursor == 0) g->phase = g->prev_phase;
-            else if (g->pause_cursor == 1) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, g->map_idx, 1); }
-            else if (g->pause_cursor == 2) { td_game_start_campaign(g, 1, 0); }
-            else if (g->pause_cursor == 3) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, (g->map_idx + 1) % (int)TD_MAP_COUNT, 1); }
-            else { g->exit_requested = 1; }
+                td_game_start_campaign(g, 1, 0);
 #else
-            if (g->pause_cursor == 0) g->phase = g->prev_phase;
-            else if (g->pause_cursor == 1) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, g->map_idx, 1); }
-            else if (g->pause_cursor == 2) { g->phase = TD_PHASE_PLAYING; td_game_load_map(g, (g->map_idx + 1) % (int)TD_MAP_COUNT, 1); }
-            else push_sound(g, TD_SND_ERROR);
+                if (g->roster.selected_count > 0) td_game_start_selected_campaign(g, 0);
+                else td_game_start_campaign(g, td_joined_count(g), 0);
 #endif
+                push_sound(g, TD_SND_WAVE_START);
+            } else if (act == 3) {
+                g->phase = TD_PHASE_PLAYING;
+                td_game_load_map(g, (g->map_idx + 1) % (int)TD_MAP_COUNT, 1);
+                push_sound(g, TD_SND_WAVE_START);
+            } else {
+                g->exit_requested = 1;
+            }
         }
         return;
     }
@@ -2919,6 +2941,7 @@ void td_game_step(TdGame *g, const TdPlayerInput in[TD_MAX_PLAYERS], float dt) {
         if (g->players[p].joined && in[p].start_pressed) {
             g->prev_phase = g->phase;
             g->phase = TD_PHASE_PAUSED;
+            mk_pause_open(&g->pause);
             g->pause_cursor = 0;
             push_sound(g, TD_SND_UI_TICK);
             return;

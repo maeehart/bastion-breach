@@ -342,23 +342,18 @@ int td_hud_hit_test(TdGame *g, int vw, int vh, float sx, float sy, TdPlayerInput
     if (!g || !out_in || vw <= 0 || vh <= 0) return 0;
 
     if (g->phase == TD_PHASE_PAUSED) {
-        float sc = (float)vh / 540.0f;
 #ifdef __ANDROID__
-        const int nitems = 5;
-        float y0 = (float)vh * 0.28f, step = 50.0f * sc, bh = 40.0f * sc, bw = 310.0f * sc;
+        MkPauseLayout L = mk_pause_compute_layout(vw, vh, 5, 0);
 #else
-        const int nitems = 4;
-        float y0 = (float)vh * 0.36f, step = 52.0f * sc, bh = 42.0f * sc, bw = 300.0f * sc;
+        MkPauseLayout L = mk_pause_compute_layout(vw, vh, 4, 1);
 #endif
-        for (int i = 0; i < nitems; ++i) {
-            TdUiRect r = { ((float)vw - bw) * 0.5f, y0 + (float)i * step, bw, bh };
-            if (in_rect(r, sx, sy)) {
-                g->pause_cursor = i;
-                out_in->confirm_pressed = 1;
-                return 1;
-            }
+        int hit = mk_pause_hit_button(&L, sx, sy);
+        if (hit >= 0) {
+            mk_pause_queue_tap(&g->pause, hit);
+            return 1;
         }
-        return 0;
+        mk_pause_queue_disarm(&g->pause);
+        return 1;
     }
     if (g->phase == TD_PHASE_GAME_OVER || g->phase == TD_PHASE_VICTORY) {
         float sc = (float)vh / 540.0f;
@@ -447,6 +442,128 @@ static void draw_player_card(TdHudGL *h, const TdGame *g, int pidx, float x, flo
     } else {
         snprintf(buf, sizeof(buf), "EMP CD: %.0fS", ceilf(p->emp_cd));
         draw_text(h, x + 10.0f * sc, y + 34.0f * sc, sc * 0.94f, rgba(155, 175, 200, 230), buf);
+    }
+}
+
+static void draw_unified_pause_overlay(TdHudGL *h, const MkPauseMenu *pm,
+                                       const char *const *labels,
+                                       const char *const *confirm_labels,
+                                       const MkPauseTone *tones,
+                                       int nitems, int show_exit_footer,
+                                       float exit_hold_progress,
+                                       int vw, int vh) {
+    MkPauseLayout L = mk_pause_compute_layout(vw, vh, nitems, show_exit_footer);
+    float sc = L.sc;
+    float cx = (float)vw * 0.5f;
+    int any_armed = (pm && pm->confirm_idx >= 0) ? 1 : 0;
+    float pulse = pm ? (0.5f + 0.5f * sinf(pm->pulse_time * 9.0f)) : 0.5f;
+    uint32_t frame_col = any_armed ? rgba(255, 198, 74, 255) : rgba(118, 228, 255, 248);
+
+    /* Heavy scrim quiets busy 3D action behind the modal card */
+    rect_fill(h, 0.0f, 0.0f, (float)vw, (float)vh, rgba(4, 7, 14, 206));
+
+    /* Centered high-contrast Pause Card with drop shadow & top bar */
+    rect_fill(h, L.card_x + 6.0f * sc, L.card_y + 8.0f * sc, L.card_w, L.card_h, rgba(0, 0, 0, 160));
+    rect_fill(h, L.card_x, L.card_y, L.card_w, L.card_h, rgba(13, 20, 34, 248));
+    rect_fill(h, L.card_x, L.card_y, L.card_w, 4.0f * sc, frame_col);
+    rect_outline(h, L.card_x, L.card_y, L.card_w, L.card_h, 3.0f, frame_col);
+
+    draw_text_c(h, cx, L.title_y, sc * 2.35f,
+                any_armed ? rgba(255, 210, 96, 255) : rgba(255, 232, 118, 255),
+                any_armed ? "CONFIRM ACTION" : "PAUSED");
+
+    if (any_armed) {
+        const char *sub = show_exit_footer
+            ? "PRESS A AGAIN TO CONFIRM  *  B OR MOVE TO CANCEL"
+            : "TAP HIGHLIGHTED BUTTON AGAIN TO CONFIRM";
+        draw_text_c(h, cx, L.sub_y, sc * 0.86f, rgba(255, 238, 128, 255), sub);
+    } else {
+        const char *sub = show_exit_footer
+            ? "D-PAD / STICK + A TO SELECT  *  B / START: RESUME"
+            : "TAP AN OPTION  *  BACK TO RESUME";
+        draw_text_c(h, cx, L.sub_y, sc * 0.86f, rgba(210, 230, 250, 245), sub);
+    }
+    rect_fill(h, L.btn_x, L.rule_y, L.btn_w, 1.5f * sc, rgba(105, 190, 230, 120));
+
+    for (int i = 0; i < nitems; ++i) {
+        float bx = L.btn_x;
+        float by = L.btn_y0 + (float)i * L.btn_step;
+        float bw = L.btn_w;
+        float bh = L.btn_h;
+        int sel = (pm && pm->cursor == i) ? 1 : 0;
+        int armed = mk_pause_is_armed(pm, i);
+        MkPauseTone tone = tones[i];
+        uint32_t bg, bd, bar_col, txt_col;
+        char lbl_buf[80];
+        float t_sc = sc * 1.18f;
+
+        if (armed) {
+            uint32_t r = 200u + (uint32_t)(42.0f * pulse);
+            uint32_t gg = 40u + (uint32_t)(28.0f * pulse);
+            bg = rgba(r, gg, 28u, 255u);
+            bd = rgba(255u, 244u, 138u, 255u);
+            bar_col = rgba(255u, 238u, 96u, 255u);
+            txt_col = rgba(255u, 255u, 255u, 255u);
+        } else if (tone == MK_PAUSE_TONE_SAFE) {
+            bg = sel ? rgba(24, 152, 102, 255) : rgba(18, 74, 56, 246);
+            bd = sel ? rgba(160, 255, 210, 255) : rgba(78, 196, 146, 235);
+            bar_col = sel ? rgba(155, 255, 205, 255) : rgba(72, 205, 148, 235);
+            txt_col = sel ? rgba(255, 255, 255, 255) : rgba(226, 250, 238, 255);
+        } else if (tone == MK_PAUSE_TONE_WARN) {
+            bg = sel ? rgba(198, 126, 18, 255) : rgba(94, 60, 16, 246);
+            bd = sel ? rgba(255, 242, 140, 255) : rgba(228, 170, 62, 235);
+            bar_col = sel ? rgba(255, 236, 102, 255) : rgba(235, 174, 54, 235);
+            txt_col = sel ? rgba(255, 255, 255, 255) : rgba(255, 242, 210, 255);
+        } else if (tone == MK_PAUSE_TONE_UTILITY) {
+            bg = sel ? rgba(28, 126, 182, 255) : rgba(20, 62, 98, 246);
+            bd = sel ? rgba(155, 242, 255, 255) : rgba(86, 182, 228, 235);
+            bar_col = sel ? rgba(145, 240, 255, 255) : rgba(78, 186, 238, 235);
+            txt_col = sel ? rgba(255, 255, 255, 255) : rgba(228, 246, 255, 255);
+        } else {
+            bg = sel ? rgba(202, 42, 54, 255) : rgba(126, 26, 36, 246);
+            bd = sel ? rgba(255, 175, 178, 255) : rgba(234, 96, 102, 240);
+            bar_col = sel ? rgba(255, 150, 154, 255) : rgba(236, 92, 98, 240);
+            txt_col = rgba(255, 242, 242, 255);
+        }
+
+        if (sel || armed) {
+            rect_outline(h, bx - 2.0f * sc, by - 2.0f * sc, bw + 4.0f * sc, bh + 4.0f * sc,
+                         1.8f, armed ? rgba(255, 236, 110, 220) : rgba(255, 255, 255, 195));
+        }
+        rect_fill(h, bx, by, bw, bh, bg);
+        rect_fill(h, bx, by, 7.0f * sc, bh, bar_col);
+        rect_outline(h, bx, by, bw, bh, (armed ? 3.5f : (sel ? 3.0f : 2.0f)), bd);
+
+        if (armed) {
+            float frac = mk_pause_confirm_frac(pm);
+            int ready = mk_pause_confirm_ready(pm);
+            rect_fill(h, bx + 7.0f * sc, by + bh - 4.5f * sc,
+                      (bw - 9.0f * sc) * frac, 3.5f * sc,
+                      ready ? rgba(255, 240, 110, 255) : rgba(255, 170, 90, 220));
+            snprintf(lbl_buf, sizeof(lbl_buf), "> %s <", confirm_labels[i]);
+            t_sc = sc * 1.06f;
+        } else if (sel) {
+            snprintf(lbl_buf, sizeof(lbl_buf), ">  %s  <", labels[i]);
+        } else {
+            snprintf(lbl_buf, sizeof(lbl_buf), "%s", labels[i]);
+        }
+        draw_text_c(h, cx, by + (bh - 7.0f * t_sc) * 0.5f, t_sc, txt_col, lbl_buf);
+    }
+
+    rect_fill(h, L.btn_x, L.footer_rule_y, L.btn_w, 1.5f * sc, rgba(105, 190, 230, 110));
+    if (show_exit_footer) {
+        draw_text_c(h, cx, L.footer_text_y, sc * 0.88f, rgba(228, 240, 255, 250),
+                    "HOLD GUIDE OR BACK+START (2S) TO EXIT");
+        rect_fill(h, L.bar_x, L.bar_y, L.bar_w, L.bar_h, rgba(24, 34, 54, 255));
+        if (exit_hold_progress > 0.0f) {
+            float p = exit_hold_progress > 1.0f ? 1.0f : exit_hold_progress;
+            rect_fill(h, L.bar_x, L.bar_y, L.bar_w * p, L.bar_h,
+                      p >= 0.85f ? rgba(255, 84, 72, 255) : rgba(255, 226, 48, 255));
+        }
+        rect_outline(h, L.bar_x, L.bar_y, L.bar_w, L.bar_h, 1.8f, rgba(138, 174, 214, 225));
+    } else {
+        draw_text_c(h, cx, L.footer_text_y + 2.0f * sc, sc * 0.78f, rgba(190, 218, 245, 238),
+                    "RESTART & QUIT REQUIRE TWO TAPS (ANTI-ACCIDENT)");
     }
 }
 
@@ -867,45 +984,31 @@ void td_hud_render(TdHudGL *h, const TdGame *g, int vw, int vh) {
             draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.49f, sc * 0.96f, rgba(255, 230, 110, 255), buf);
         } else if (g->phase == TD_PHASE_PAUSED) {
 #ifdef __ANDROID__
-            static const char *PITEMS[5] = { "RESUME", "RESTART MAP", "RESTART GAME", "NEXT MAP", "QUIT GAME" };
-            const int nitems = 5;
-            float y0 = (float)vh * 0.28f, step = 50.0f * sc, bh = 40.0f * sc, bw = 310.0f * sc;
-            rect_fill(h, 0.0f, 0.0f, (float)vw, (float)vh, rgba(0, 0, 0, 170));
-            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.14f, sc * 2.4f, rgba(255, 230, 110, 255), "PAUSED");
+            static const char *PITEMS[5] = {
+                "RESUME", "RESTART MAP", "RESTART GAME", "NEXT MAP", "QUIT GAME"
+            };
+            static const char *PCONF[5] = {
+                "RESUME", "TAP AGAIN: RESTART MAP", "TAP AGAIN: RESTART GAME",
+                "TAP AGAIN: NEXT MAP", "TAP AGAIN: QUIT GAME"
+            };
+            static const MkPauseTone PTONES[5] = {
+                MK_PAUSE_TONE_SAFE, MK_PAUSE_TONE_WARN, MK_PAUSE_TONE_WARN,
+                MK_PAUSE_TONE_UTILITY, MK_PAUSE_TONE_DANGER
+            };
+            draw_unified_pause_overlay(h, &g->pause, PITEMS, PCONF, PTONES, 5, 0, 0.0f, vw, vh);
 #else
-            static const char *PITEMS[4] = { "RESUME", "RESTART MAP", "NEXT MAP", "HOLD GUIDE 2S TO EXIT" };
-            const int nitems = 4;
-            float y0 = (float)vh * 0.36f, step = 52.0f * sc, bh = 42.0f * sc, bw = 300.0f * sc;
-            rect_fill(h, 0.0f, 0.0f, (float)vw, (float)vh, rgba(0, 0, 0, 155));
-            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.22f, sc * 2.4f, rgba(255, 230, 110, 255), "PAUSED");
-#endif
-            for (int i = 0; i < nitems; ++i) {
-                float bx = ((float)vw - bw) * 0.5f, by = y0 + (float)i * step;
-                int sel = (g->pause_cursor == i);
-#ifdef __ANDROID__
-                int is_quit = (i == nitems - 1);
-                uint32_t bg = is_quit ? (sel ? rgba(150, 38, 46, 245) : rgba(92, 24, 30, 235))
-                                      : (sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225));
-                uint32_t bd = is_quit ? rgba(255, 110, 115, 255)
-                                      : (sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180));
-#else
-                uint32_t bg = sel ? rgba(36, 95, 78, 240) : rgba(15, 22, 34, 225);
-                uint32_t bd = sel ? rgba(110, 255, 165, 255) : rgba(120, 145, 165, 180);
-#endif
-                rect_fill(h, bx, by, bw, bh, bg);
-                rect_outline(h, bx, by, bw, bh, sel ? 2.5f : 1.5f, bd);
-                draw_text_c(h, (float)vw * 0.5f, by + 11.0f * sc, sc * 1.15f, rgba(255, 255, 255, 255), PITEMS[i]);
-            }
-#ifdef __ANDROID__
-            draw_text_c(h, (float)vw * 0.5f, (float)vh * 0.84f, sc * 0.90f, rgba(205, 225, 245, 235),
-                        "TAP AN OPTION  *  OR PRESS BACK TO RESUME");
-#else
-            if (g->exit_hold_progress > 0.0f) {
-                float hbw = 420.0f * sc, hbh = 16.0f * sc;
-                float hbx = ((float)vw - hbw) * 0.5f, hby = (float)vh * 0.82f;
-                rect_fill(h, hbx, hby, hbw, hbh, rgba(35, 45, 65, 255));
-                rect_fill(h, hbx, hby, hbw * g->exit_hold_progress, hbh, rgba(255, 225, 40, 255));
-            }
+            static const char *PITEMS[4] = {
+                "RESUME", "RESTART MAP", "RESTART GAME", "NEXT MAP"
+            };
+            static const char *PCONF[4] = {
+                "RESUME", "CONFIRM RESTART MAP? [A]", "CONFIRM RESTART GAME? [A]",
+                "CONFIRM NEXT MAP? [A]"
+            };
+            static const MkPauseTone PTONES[4] = {
+                MK_PAUSE_TONE_SAFE, MK_PAUSE_TONE_WARN, MK_PAUSE_TONE_WARN,
+                MK_PAUSE_TONE_UTILITY
+            };
+            draw_unified_pause_overlay(h, &g->pause, PITEMS, PCONF, PTONES, 4, 1, g->exit_hold_progress, vw, vh);
 #endif
         } else if (g->phase == TD_PHASE_GAME_OVER || g->phase == TD_PHASE_VICTORY) {
             int vic = (g->phase == TD_PHASE_VICTORY);

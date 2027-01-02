@@ -194,7 +194,7 @@ static void latch_controller_axis(int slot, Uint8 axis, Sint16 value) {
     if (bit) g_pending_buttons[slot] |= bit;
 }
 
-static void poll_pad(int slot, TdPlayerInput *out) {
+static void poll_pad(int slot, TdPhase phase, TdPlayerInput *out) {
     PadSlot *ps = &g_pads[slot];
     SDL_GameController *gc = ps->gc;
     float lx, ly, ox, oy;
@@ -234,7 +234,7 @@ static void poll_pad(int slot, TdPlayerInput *out) {
     if (lb && !ps->prev_lb) out->tower_prev_pressed = 1;
     if (rb && !ps->prev_rb) out->tower_next_pressed = 1;
     if ((lt && !ps->prev_lt) || (rt && !ps->prev_rt)) out->speed_pressed = 1;
-    if (st && !ps->prev_start) out->start_pressed = 1;
+    if (st && !bk && !ps->prev_start) out->start_pressed = 1;
 
     {
         int nav_u = du || (ly >  0.55f);
@@ -256,8 +256,12 @@ static void poll_pad(int slot, TdPlayerInput *out) {
         else ps->guide_since_ms = 0;
         if (st && bk) { if (!ps->combo_since_ms) ps->combo_since_ms = tick_ms; }
         else ps->combo_since_ms = 0;
-        if (guide && !ps->prev_guide) out->start_pressed = 1;
-        if (bk && !ps->prev_back) out->start_pressed = 1;
+        /* Pressing Guide or Back during gameplay opens Pause, but while already PAUSED
+         * do NOT toggle unpause so holding Guide or Back+Start 2s to exit works smoothly! */
+        if (phase != TD_PHASE_PAUSED) {
+            if (guide && !ps->prev_guide) out->start_pressed = 1;
+            if (bk && !ps->prev_back) out->start_pressed = 1;
+        }
         ps->prev_guide = guide;
         ps->prev_back = bk;
     }
@@ -298,7 +302,7 @@ static float exit_hold_progress(const TdGame *g) {
     return best < 0.0f ? 0.0f : (best > 1.0f ? 1.0f : best);
 }
 
-static void poll_keyboard(TdPlayerInput in[TD_MAX_PLAYERS], int prev_k[20], int *exit_combo) {
+static void poll_keyboard(TdPhase phase, TdPlayerInput in[TD_MAX_PLAYERS], int prev_k[20], int *exit_combo) {
     const Uint8 *ks = SDL_GetKeyboardState(NULL);
     int k_ent, k_esc, k_spc, k_q, k_e, k_x, k_f, k_u, k_d, k_l, k_r;
     if (ks[SDL_SCANCODE_F10]) *exit_combo = 1;
@@ -319,8 +323,15 @@ static void poll_keyboard(TdPlayerInput in[TD_MAX_PLAYERS], int prev_k[20], int 
     k_l   = ks[SDL_SCANCODE_LEFT];
     k_r   = ks[SDL_SCANCODE_RIGHT];
 
-    if (k_ent && !prev_k[0]) { in[0].confirm_pressed = 1; in[0].build_pressed = 1; in[0].start_pressed = 1; }
-    if (k_esc && !prev_k[1]) { in[0].start_pressed = 1; in[0].cancel_pressed = 1; }
+    if (k_ent && !prev_k[0]) {
+        in[0].confirm_pressed = 1;
+        in[0].build_pressed = 1;
+        if (phase == TD_PHASE_TITLE) in[0].start_pressed = 1;
+    }
+    if (k_esc && !prev_k[1]) {
+        if (phase == TD_PHASE_PLAYING) in[0].start_pressed = 1;
+        else in[0].cancel_pressed = 1;
+    }
     if (k_spc && !prev_k[2]) { in[0].ability_pressed = 1; in[0].build_pressed = 1; }
     if (k_q   && !prev_k[3]) in[0].tower_prev_pressed = 1;
     if (k_e   && !prev_k[4]) in[0].tower_next_pressed = 1;
@@ -602,6 +613,7 @@ int main(int argc, char **argv) {
             if (ev.type == SDL_QUIT) running = 0;
             else if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_AC_BACK) {
                 if (g.phase == TD_PHASE_GAME_OVER || g.phase == TD_PHASE_VICTORY) g.exit_requested = 1;
+                else if (g.phase == TD_PHASE_PAUSED) queued_ptr.cancel_pressed = 1;
                 else queued_ptr.start_pressed = 1;
             }
             else if (ev.type == SDL_CONTROLLERDEVICEADDED) open_pad_index(ev.cdevice.which);
@@ -624,7 +636,7 @@ int main(int argc, char **argv) {
         memset(g.roster_in, 0, sizeof(g.roster_in));
         for (int s = 0; s < (int)TD_MAX_PLAYERS; ++s) {
             g.pads_connected[s] = (g_pads[s].gc != NULL);
-            poll_pad(s, &pad_in[s]);
+            poll_pad(s, g.phase, &pad_in[s]);
         }
         collect_controller_info(infos);
         td_game_sync_controllers(&g, infos);
@@ -643,7 +655,7 @@ int main(int argc, char **argv) {
             }
         }
 #endif
-        poll_keyboard(in, prev_k, &exit_combo);
+        poll_keyboard(g.phase, in, prev_k, &exit_combo);
         td_merge_input(&in[0], &queued_ptr);
         memset(&queued_ptr, 0, sizeof(queued_ptr));
 #ifndef __ANDROID__

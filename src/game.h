@@ -2,6 +2,7 @@
 #define BASTION_GAME_H
 
 #include "monokernel.h"
+#include "mk_pause.h"
 #include "renderer_gles3.h"
 #include "roster.h"
 
@@ -351,6 +352,7 @@ typedef struct TdGame {
     int              total_kills;
     int              coop_mode;
     int              pause_cursor;
+    MkPauseMenu      pause;
     int              end_cursor;
     int              exit_requested;
     uint32_t         pause_entered_ms;
