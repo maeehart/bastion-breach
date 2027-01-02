@@ -111,7 +111,7 @@ Battle through **48 campaign waves** (**8 waves per map**) plus aggressive **End
 
 Bastion uses the shared [`mk_pause.h`](https://github.com/maeehart/monokernel-iso/blob/main/core/mk_pause.h) state machine on phone and TV. Pause entry ignores stray input for **0.35 s**. Restart Map, Restart Game, Next Map, and Quit Game require **two deliberate presses/taps**: the first arms the action, a 0.30 s bounce guard rejects accidental double presses, and the second press within 4 s executes it. Moving the cursor, Back, or tapping elsewhere disarms safely. TV keeps the separate 2 s Guide/Back+Start exit hold; Android adds a visible Quit Game button.
 
-**Verified build:** Android `1.2.0` (`versionCode 5`), APK SHA-256 `681cb92425f17197b0fdf9ab00b55e4fc9ddaa2ec5c5b30c0b9e3e3ede43f1d1`; Linux SHA-256 `cb1262d278884567053368c4ab160804212f2ac215f79a6bd67de87eee5bf6f5`. Strict gameplay and touch tests, ASan/UBSan, and renderer scenes pass. Live phone checks cover the build gate, one-tap elevated-pad builds, counter intel, and early-wave play. Full evidence and limits: **[VERIFICATION.md](VERIFICATION.md)**. GameBox was not updated while Bastion was actively running.
+**Verified build:** Android `1.2.0` (`versionCode 5`), APK SHA-256 `681cb92425f17197b0fdf9ab00b55e4fc9ddaa2ec5c5b30c0b9e3e3ede43f1d1`; Linux SHA-256 `cb1262d278884567053368c4ab160804212f2ac215f79a6bd67de87eee5bf6f5`. Strict gameplay and touch tests, ASan/UBSan, and renderer scenes pass. Live phone checks cover the build gate, one-tap elevated-pad builds, counter intel, and early-wave play. Full evidence and limits: **[VERIFICATION.md](VERIFICATION.md)**. GameBox was updated atomically after idle confirmation; remote SHA-256 matches and `ldd` is clean. Launcher and wrapper were not changed.
 
 ---
 

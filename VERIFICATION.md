@@ -42,7 +42,7 @@ Review images are in `docs/`; additional local evidence is under `build/android/
 
 ## Deployment and limits
 
-- **GameBox was not updated.** Bastion was actively running at the final process check, so the session and existing TV binary were left untouched. Deploy only during an idle window with hash and `ldd` verification; do not interrupt the family session.
+- **GameBox is updated.** After the user confirmed nobody was playing, an 8-hour-old stale Bastion process was stopped. The verified binary was uploaded, checked with a second idle test and remote `ldd`, backed up, and atomically renamed to `/opt/gamebox/games/bastion_td/bastion_td`. Local and remote SHA-256 both equal `cb1262d278884567053368c4ab160804212f2ac215f79a6bd67de87eee5bf6f5`; no libraries are missing. Launcher, wrapper, and catalog were not changed, and no game was launched or benchmarked merely for deployment.
 - The new touch path is verified by automation and real Android taps. No new physical multi-controller TV session was performed.
 - Renderer checks are functional checks, not an unconditional frame-rate guarantee.
 - Later waves remain challenging by design. The opening teaches counters instead of removing every resistance or support mechanic.
